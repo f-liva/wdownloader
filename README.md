@@ -82,6 +82,8 @@ file back to you when it's ready.
   from the original command.
 - **Auto-delete after transfer** (optional) — remove the file from the server once it has
   been fully delivered to you.
+- **English & Italian UI** — auto-detected from the browser (English by default),
+  switchable any time in Settings.
 - **Self-updating UI** — an open tab notices a new deploy and reloads itself.
 
 ## Screenshots

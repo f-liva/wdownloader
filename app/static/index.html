@@ -392,53 +392,53 @@
 <header class="top">
   <div class="top-in">
     <span class="brand"><img src="/apple-touch-icon.png" alt=""><b>WDownloader</b>
-      <span class="ver" id="ver" title="versione · impronta della build">v__VERSION__</span></span>
+      <span class="ver" id="ver" data-i18n-title="ver.title">v__VERSION__</span></span>
     <nav class="tabs">
-      <button data-tab="dl" class="on">Download</button>
-      <button data-tab="cfg">Impostazioni</button>
-      <button data-tab="files">File</button>
+      <button data-tab="dl" class="on" data-i18n="nav.download">Downloads</button>
+      <button data-tab="cfg" data-i18n="nav.settings">Settings</button>
+      <button data-tab="files" data-i18n="nav.files">Files</button>
     </nav>
   </div>
 </header>
 
 <div class="wrap">
   <div id="banner" class="banner" hidden>
-    <span>⚠</span><span>Chiave SSH non configurata: aprila in <b>Impostazioni</b> per iniziare a scaricare.</span>
+    <span>⚠</span><span data-i18n-html="banner.nokey">SSH key not set: open <b>Settings</b> to start downloading.</span>
   </div>
 
   <section id="dl" class="on">
     <div class="stats">
-      <div class="stat"><div class="v accent num pulse" id="sActive">—</div><div class="k">Download attivi</div></div>
-      <div class="stat"><div class="v num pulse" id="sSpeed">—</div><div class="k">Banda totale</div></div>
-      <div class="stat"><div class="v num pulse" id="sServers">—</div><div class="k">Server online</div></div>
+      <div class="stat"><div class="v accent num pulse" id="sActive">—</div><div class="k" data-i18n="stat.active">Active downloads</div></div>
+      <div class="stat"><div class="v num pulse" id="sSpeed">—</div><div class="k" data-i18n="stat.bandwidth">Total bandwidth</div></div>
+      <div class="stat"><div class="v num pulse" id="sServers">—</div><div class="k" data-i18n="stat.servers">Servers online</div></div>
     </div>
     <div class="srvstrip" id="srvStrip" hidden></div>
 
     <div class="composer">
-      <input id="fname" placeholder="rinomina in…"
-             title="Se valorizzato il file viene salvato con questo nome. Compilalo prima di incollare il comando.">
-      <input id="cmd" autofocus placeholder="incolla qui il comando: parte da solo">
-      <select id="srv"><option value="">Auto (failover)</option></select>
+      <input id="fname" data-i18n-ph="ph.rename" data-i18n-title="title.rename"
+             placeholder="rename to…">
+      <input id="cmd" autofocus data-i18n-ph="ph.command" placeholder="paste the command here: it starts on its own">
+      <select id="srv"><option value="" data-i18n="opt.auto">Auto (failover)</option></select>
     </div>
-    <p class="hint">Incolla il comando (o premi Invio) e il download parte da solo sul primo server disponibile.</p>
-    <p class="hint">Pensato per l'uso con <a href="https://github.com/zaidka/cliget" target="_blank" rel="noopener noreferrer">cliget</a>: dal browser genera il comando <code>wget</code> completo di cookie e header, poi lo incolli qui.</p>
+    <p class="hint" data-i18n="hint.paste">Paste the command (or press Enter) and the download starts on the first available server.</p>
+    <p class="hint" data-i18n-html="hint.cliget">Designed to be used with <a href="https://github.com/zaidka/cliget" target="_blank" rel="noopener noreferrer">cliget</a>: your browser generates the full <code>wget</code> command with cookies and headers, then you paste it here.</p>
 
     <div id="startOut" aria-live="polite"></div>
     <div class="list" id="starting"></div>
     <div class="list" id="queue"></div>
     <div class="toolbar" id="sortBar" hidden>
       <div class="bulk">
-        <button id="bDelDone" type="button" hidden title="Elimina dal server tutti i download completati">🗑 Completati</button>
-        <button id="bPullAll" type="button" hidden title="Scarica sul dispositivo tutti i completati">⤓ Scarica tutti</button>
+        <button id="bDelDone" type="button" hidden data-i18n="btn.delDone" data-i18n-title="title.delDone" title="Delete every completed download from the server">🗑 Completed</button>
+        <button id="bPullAll" type="button" hidden data-i18n="btn.pullAll" data-i18n-title="title.pullAll" title="Download every completed file to your device">⤓ Download all</button>
       </div>
       <div class="tbright">
-        <button id="bNotify" type="button" class="ghostbtn" title="Avvisami quando un download finisce">🔔 Notifiche: off</button>
-        <label for="sortBy">Ordina</label>
+        <button id="bNotify" type="button" class="ghostbtn" data-i18n-title="title.notify" title="Notify me when a download finishes">🔔 Notifications: off</button>
+        <label for="sortBy" data-i18n="label.sort">Sort</label>
         <select id="sortBy">
-          <option value="stato">In corso, poi per data</option>
-          <option value="dimensione">Dimensione file</option>
-          <option value="data">Data di aggiunta</option>
-          <option value="percentuale">% completamento</option>
+          <option value="stato" data-i18n="sort.state">In progress, then by date</option>
+          <option value="dimensione" data-i18n="sort.size">File size</option>
+          <option value="data" data-i18n="sort.date">Date added</option>
+          <option value="percentuale" data-i18n="sort.percent">% complete</option>
         </select>
       </div>
     </div>
@@ -447,42 +447,51 @@
 
   <section id="cfg">
     <div class="panel">
-      <h2>Chiave privata SSH</h2>
-      <textarea id="key" rows="5" placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"></textarea>
-      <p class="hint">Non viene mai rimandata al browser dopo il salvataggio.</p>
+      <h2 data-i18n="cfg.langTitle">Language</h2>
+      <select id="lang" style="max-width:260px">
+        <option value="auto" data-i18n="lang.auto">Automatic (browser)</option>
+        <option value="en">English</option>
+        <option value="it">Italiano</option>
+      </select>
     </div>
 
     <div class="panel">
-      <h2>Dopo il trasferimento</h2>
+      <h2 data-i18n="cfg.sshTitle">SSH private key</h2>
+      <textarea id="key" rows="5" placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"></textarea>
+      <p class="hint" data-i18n="cfg.sshHint">It is never sent back to the browser after saving.</p>
+    </div>
+
+    <div class="panel">
+      <h2 data-i18n="cfg.afterTitle">After the transfer</h2>
       <label class="row" style="cursor:pointer">
         <input type="checkbox" id="autodel" style="width:auto">
-        <span>Elimina il file dal server quando e' stato scaricato per intero</span>
+        <span data-i18n="cfg.autodel">Delete the file from the server once it has been downloaded in full</span>
       </label>
-      <p class="hint">Scatta solo se il trasferimento arriva all'ultimo byte in una sola
-        richiesta. Con un download manager multi-segmento non si attiva, perche' non e'
-        possibile sapere se tutti i segmenti sono arrivati.</p>
+      <p class="hint" data-i18n="cfg.autodelHint">It only fires when the transfer reaches the last byte in a single
+        request. With a multi-segment download manager it does not, because there is no way to know
+        every segment arrived.</p>
     </div>
 
     <div class="panel">
-      <h2>Download in parallelo</h2>
+      <h2 data-i18n="cfg.parallelTitle">Parallel downloads</h2>
       <label class="row" style="cursor:pointer">
-        <span>Massimo per server:</span>
+        <span data-i18n="cfg.maxLabel">Max per server:</span>
         <input type="number" id="maxpar" min="0" max="99" step="1" value="0"
-               style="width:80px" title="0 = illimitato">
+               style="width:80px" data-i18n-title="maxpar.title" title="0 = unlimited">
       </label>
-      <p class="hint">Oltre questo numero di download attivi su un server, i nuovi vanno
-        in coda e partono da soli appena si libera un posto. <b>0 = illimitato</b> (coda spenta).</p>
+      <p class="hint" data-i18n-html="cfg.maxHint">Beyond this many active downloads on a server, new ones are
+        queued and start on their own as soon as a slot frees up. <b>0 = unlimited</b> (queue off).</p>
     </div>
 
     <div class="panel">
-      <h2>Server</h2>
+      <h2 data-i18n="cfg.serversTitle">Servers</h2>
       <table>
-        <thead><tr><th>Nome</th><th>Host</th><th>User</th><th>Porta</th><th>Cartella download</th><th></th></tr></thead>
+        <thead><tr><th data-i18n="th.name">Name</th><th data-i18n="th.host">Host</th><th data-i18n="th.user">User</th><th data-i18n="th.port">Port</th><th data-i18n="th.dir">Download folder</th><th></th></tr></thead>
         <tbody id="srvRows"></tbody>
       </table>
       <div class="row" style="margin-top:.9rem">
-        <button class="act" id="addSrv">+ Server</button>
-        <button class="act primary" id="saveCfg">Salva</button>
+        <button class="act" id="addSrv" data-i18n="btn.addServer">+ Server</button>
+        <button class="act primary" id="saveCfg" data-i18n="btn.save">Save</button>
         <span id="cfgOut"></span>
       </div>
     </div>
@@ -490,13 +499,13 @@
 
   <section id="files">
     <div class="panel">
-      <h2>File sul server</h2>
+      <h2 data-i18n="files.title">Files on the server</h2>
       <div class="row">
         <select id="fileSrv"></select>
-        <button class="act" id="loadFiles">Aggiorna</button>
+        <button class="act" id="loadFiles" data-i18n="btn.refresh">Refresh</button>
       </div>
       <table style="margin-top:.9rem">
-        <thead><tr><th>Nome</th><th>Dimensione</th><th>Data</th><th></th></tr></thead>
+        <thead><tr><th data-i18n="th.name">Name</th><th data-i18n="th.size">Size</th><th data-i18n="th.date">Date</th><th></th></tr></thead>
         <tbody id="fileRows"></tbody>
       </table>
     </div>
@@ -521,6 +530,186 @@ if (IMPRONTA_VALIDA) {
     const v = document.getElementById("ver");
     if (v) v.textContent = v.textContent + " · " + BUILD.slice(0, 7);
   });
+}
+
+/* ---------- i18n ----------
+   Pagina autoconsistente: niente file di traduzione esterni, solo un dizionario.
+   Default inglese; se il browser preferisce l'italiano parte in italiano.
+   L'utente puo' forzare la lingua dalle Impostazioni. */
+const MESSAGES = {
+  en: {
+    "nav.download": "Downloads", "nav.settings": "Settings", "nav.files": "Files",
+    "ver.title": "version · build fingerprint",
+    "banner.nokey": "SSH key not set: open <b>Settings</b> to start downloading.",
+    "stat.active": "Active downloads", "stat.bandwidth": "Total bandwidth",
+    "stat.servers": "Servers online",
+    "ph.rename": "rename to…",
+    "title.rename": "If set, the file is saved with this name. Fill it in before pasting the command.",
+    "ph.command": "paste the command here: it starts on its own",
+    "opt.auto": "Auto (failover)",
+    "hint.paste": "Paste the command (or press Enter) and the download starts on the first available server.",
+    "hint.cliget": "Designed to be used with <a href=\"https://github.com/zaidka/cliget\" target=\"_blank\" rel=\"noopener noreferrer\">cliget</a>: your browser generates the full <code>wget</code> command with cookies and headers, then you paste it here.",
+    "title.delDone": "Delete every completed download from the server",
+    "btn.delDone": "🗑 Completed", "title.pullAll": "Download every completed file to your device",
+    "btn.pullAll": "⤓ Download all", "title.notify": "Notify me when a download finishes",
+    "notify.on": "🔔 Notifications: on", "notify.off": "🔔 Notifications: off",
+    "label.sort": "Sort", "sort.state": "In progress, then by date", "sort.size": "File size",
+    "sort.date": "Date added", "sort.percent": "% complete",
+    "cfg.sshTitle": "SSH private key",
+    "cfg.sshHint": "It is never sent back to the browser after saving.",
+    "cfg.afterTitle": "After the transfer",
+    "cfg.autodel": "Delete the file from the server once it has been downloaded in full",
+    "cfg.autodelHint": "It only fires when the transfer reaches the last byte in a single request. With a multi-segment download manager it does not, because there is no way to know every segment arrived.",
+    "cfg.parallelTitle": "Parallel downloads", "cfg.maxLabel": "Max per server:",
+    "cfg.maxHint": "Beyond this many active downloads on a server, new ones are queued and start on their own as soon as a slot frees up. <b>0 = unlimited</b> (queue off).",
+    "cfg.langTitle": "Language", "lang.auto": "Automatic (browser)",
+    "cfg.serversTitle": "Servers", "th.name": "Name", "th.host": "Host", "th.user": "User",
+    "th.port": "Port", "th.dir": "Download folder", "btn.addServer": "+ Server", "btn.save": "Save",
+    "files.title": "Files on the server", "btn.refresh": "Refresh", "th.size": "Size", "th.date": "Date",
+    "maxpar.title": "0 = unlimited",
+    "countdown.checking": "Command sent to {server}, checking it started ({n}s)…",
+    "countdown.result": "Command sent to {server}, checking the result…",
+    "fo.unreachable": "{server} unreachable", "fo.notStarted": "{server} did not start the download",
+    "fo.next": "Moving on to the next server…",
+    "start.interrupted": "✕ Connection lost during startup: {msg}",
+    "start.maybe": "The download may have started anyway: check the list below.",
+    "start.queued": "⏳ Servers full: download queued{dove} (position {pos}). ",
+    "start.queuedTail": "It starts on its own as soon as a slot frees up.",
+    "start.savedAs": " — saved as <b>{name}</b>",
+    "start.startedWait": "Started on {server}. Waiting for the first data…",
+    "start.startedOk": "✓ Started on <b>{server}</b>{as}",
+    "start.none": "✕ No server started the download.",
+    "start.preparing": "Preparing…", "start.trying": "Trying {server}…",
+    "retry.name": "download relaunch", "pull.title": "Download to your device",
+    "retry.aria": "Retry the download", "retry.title": "Relaunch this download",
+    "stop.aria": "Delete download and file", "stop.title": "Delete download and file from the server",
+    "kill.thisDownload": "this download",
+    "kill.confirm": "Delete {name} from the server?\n\nThe file is deleted permanently.",
+    "kill.failed": "deletion failed: {msg}", "card.starting": "download starting…",
+    "pullbar.title": "Percentage of the bytes sent by the server. It runs a few points ahead of the client (e.g. IDM), which keeps segments in RAM before writing them to disk.",
+    "pull.sent": "⤓ sent by the server", "pull.preparing": "Preparing the download",
+    "pull.completing": "⤓ upload done, writing on the client…", "pull.done": "⤓ completed",
+    "pull.segments": " · {n} segments",
+    "state.unreachable": "unreachable", "state.done": "completed", "state.error": "error",
+    "state.unknown": "running",
+    "empty.msg": "No active downloads. Paste a command above to get started.",
+    "skeleton.querying": "Querying the servers…",
+    "queue.remove": "Remove from the queue", "queue.pos": "queued · {n}",
+    "queue.onServer": "on {server}", "queue.firstFree": "first free server",
+    "notify.unsupported": "This browser does not support notifications.",
+    "notify.denied": "Notifications were denied by the browser.",
+    "notify.doneTitle": "✓ Download complete", "notify.failTitle": "✕ Download failed",
+    "notify.body": "{file} on {server}",
+    "bulk.delConfirm": "Delete {n} completed downloads from the server?\n\nThe files are deleted permanently.",
+    "srv.free": "free", "srv.offline": "offline", "srv.unknown": "—",
+    "cfg.saved": "✓ Saved", "files.empty": "No files.", "srv.test": "Test",
+  },
+  it: {
+    "nav.download": "Download", "nav.settings": "Impostazioni", "nav.files": "File",
+    "ver.title": "versione · impronta della build",
+    "banner.nokey": "Chiave SSH non configurata: aprila in <b>Impostazioni</b> per iniziare a scaricare.",
+    "stat.active": "Download attivi", "stat.bandwidth": "Banda totale",
+    "stat.servers": "Server online",
+    "ph.rename": "rinomina in…",
+    "title.rename": "Se valorizzato il file viene salvato con questo nome. Compilalo prima di incollare il comando.",
+    "ph.command": "incolla qui il comando: parte da solo",
+    "opt.auto": "Auto (failover)",
+    "hint.paste": "Incolla il comando (o premi Invio) e il download parte da solo sul primo server disponibile.",
+    "hint.cliget": "Pensato per l'uso con <a href=\"https://github.com/zaidka/cliget\" target=\"_blank\" rel=\"noopener noreferrer\">cliget</a>: dal browser genera il comando <code>wget</code> completo di cookie e header, poi lo incolli qui.",
+    "title.delDone": "Elimina dal server tutti i download completati",
+    "btn.delDone": "🗑 Completati", "title.pullAll": "Scarica sul dispositivo tutti i completati",
+    "btn.pullAll": "⤓ Scarica tutti", "title.notify": "Avvisami quando un download finisce",
+    "notify.on": "🔔 Notifiche: on", "notify.off": "🔔 Notifiche: off",
+    "label.sort": "Ordina", "sort.state": "In corso, poi per data", "sort.size": "Dimensione file",
+    "sort.date": "Data di aggiunta", "sort.percent": "% completamento",
+    "cfg.sshTitle": "Chiave privata SSH",
+    "cfg.sshHint": "Non viene mai rimandata al browser dopo il salvataggio.",
+    "cfg.afterTitle": "Dopo il trasferimento",
+    "cfg.autodel": "Elimina il file dal server quando è stato scaricato per intero",
+    "cfg.autodelHint": "Scatta solo se il trasferimento arriva all'ultimo byte in una sola richiesta. Con un download manager multi-segmento non si attiva, perché non è possibile sapere se tutti i segmenti sono arrivati.",
+    "cfg.parallelTitle": "Download in parallelo", "cfg.maxLabel": "Massimo per server:",
+    "cfg.maxHint": "Oltre questo numero di download attivi su un server, i nuovi vanno in coda e partono da soli appena si libera un posto. <b>0 = illimitato</b> (coda spenta).",
+    "cfg.langTitle": "Lingua", "lang.auto": "Automatica (browser)",
+    "cfg.serversTitle": "Server", "th.name": "Nome", "th.host": "Host", "th.user": "User",
+    "th.port": "Porta", "th.dir": "Cartella download", "btn.addServer": "+ Server", "btn.save": "Salva",
+    "files.title": "File sul server", "btn.refresh": "Aggiorna", "th.size": "Dimensione", "th.date": "Data",
+    "maxpar.title": "0 = illimitato",
+    "countdown.checking": "Comando inviato a {server}, verifico che sia partito ({n}s)…",
+    "countdown.result": "Comando inviato a {server}, controllo l'esito…",
+    "fo.unreachable": "{server} non raggiungibile", "fo.notStarted": "{server} non ha avviato il download",
+    "fo.next": "Passo al server successivo…",
+    "start.interrupted": "✕ Collegamento interrotto durante l'avvio: {msg}",
+    "start.maybe": "Il download potrebbe essere partito lo stesso: controlla l'elenco qui sotto.",
+    "start.queued": "⏳ Server pieni: download messo in coda{dove} (posizione {pos}). ",
+    "start.queuedTail": "Parte da solo appena si libera un posto.",
+    "start.savedAs": " — salvato come <b>{name}</b>",
+    "start.startedWait": "Avviato su {server}. Attendo i primi dati…",
+    "start.startedOk": "✓ Avviato su <b>{server}</b>{as}",
+    "start.none": "✕ Nessun server ha avviato il download.",
+    "start.preparing": "Preparazione…", "start.trying": "Provo {server}…",
+    "retry.name": "rilancio del download", "pull.title": "Scarica sul dispositivo",
+    "retry.aria": "Riprova il download", "retry.title": "Rilancia questo download",
+    "stop.aria": "Elimina download e file", "stop.title": "Elimina download e file dal server",
+    "kill.thisDownload": "questo download",
+    "kill.confirm": "Eliminare {name} dal server?\n\nIl file viene cancellato definitivamente.",
+    "kill.failed": "eliminazione fallita: {msg}", "card.starting": "download in avvio…",
+    "pullbar.title": "Percentuale dei byte inviati dal server. Precede di qualche punto quella del client (es. IDM), che tiene i segmenti in RAM prima di scriverli su disco.",
+    "pull.sent": "⤓ inviato dal server", "pull.preparing": "Preparazione dello scaricamento",
+    "pull.completing": "⤓ invio completato, scrittura sul client…", "pull.done": "⤓ completato",
+    "pull.segments": " · {n} segmenti",
+    "state.unreachable": "irraggiungibile", "state.done": "completato", "state.error": "errore",
+    "state.unknown": "in esecuzione",
+    "empty.msg": "Nessun download attivo. Incolla un comando qui sopra per iniziare.",
+    "skeleton.querying": "Interrogazione dei server in corso…",
+    "queue.remove": "Togli dalla coda", "queue.pos": "in coda · {n}",
+    "queue.onServer": "su {server}", "queue.firstFree": "primo server libero",
+    "notify.unsupported": "Questo browser non supporta le notifiche.",
+    "notify.denied": "Permesso notifiche negato dal browser.",
+    "notify.doneTitle": "✓ Download completato", "notify.failTitle": "✕ Download fallito",
+    "notify.body": "{file} su {server}",
+    "bulk.delConfirm": "Eliminare dal server {n} download completati?\n\nI file vengono cancellati definitivamente.",
+    "srv.free": "liberi", "srv.offline": "offline", "srv.unknown": "—",
+    "cfg.saved": "✓ Salvato", "files.empty": "Nessun file.", "srv.test": "Test",
+  },
+};
+
+function detectLang() {
+  const saved = localStorage.getItem("wd_lang");
+  if (saved === "en" || saved === "it") return saved;      // scelta esplicita
+  const navs = (navigator.languages && navigator.languages.length)
+    ? navigator.languages : [navigator.language || ""];
+  return navs.some(l => (l || "").toLowerCase().startsWith("it")) ? "it" : "en";
+}
+let LANG = detectLang();
+
+function t(key, params) {
+  let s = (MESSAGES[LANG] || {})[key];
+  if (s == null) s = (MESSAGES.en[key] != null ? MESSAGES.en[key] : key);
+  if (params) for (const k in params) s = s.split("{" + k + "}").join(params[k]);
+  return s;
+}
+
+// Applica le traduzioni agli elementi statici marcati con data-i18n*.
+function applyStaticI18n(root) {
+  root = root || document;
+  root.querySelectorAll("[data-i18n]").forEach(e => { e.textContent = t(e.dataset.i18n); });
+  root.querySelectorAll("[data-i18n-html]").forEach(e => { e.innerHTML = t(e.dataset.i18nHtml); });
+  root.querySelectorAll("[data-i18n-ph]").forEach(e => { e.placeholder = t(e.dataset.i18nPh); });
+  root.querySelectorAll("[data-i18n-title]").forEach(e => { e.title = t(e.dataset.i18nTitle); });
+  root.querySelectorAll("[data-i18n-aria]").forEach(e => { e.setAttribute("aria-label", t(e.dataset.i18nAria)); });
+  document.documentElement.lang = LANG;
+}
+
+// Cambio lingua dalle Impostazioni: 'auto' rileva dal browser, 'en'/'it' forzano.
+function setLang(scelta) {
+  if (scelta === "auto") localStorage.removeItem("wd_lang");
+  else localStorage.setItem("wd_lang", scelta);
+  LANG = detectLang();
+  applyStaticI18n();
+  aggiornaTastoNotifiche();
+  // Forza il ridisegno dei blocchi dinamici (annulla le firme anti-flicker).
+  _sigServer = ""; _sigCoda = ""; _ordinePrec = "";
+  if (typeof refresh === "function") refresh();
 }
 
 function controllaVersione(nuova) {
@@ -612,8 +801,8 @@ function avviaConto(riga, server, secondi) {
   let restanti = secondi;
   const scrivi = (n) => {
     testo.textContent = n > 0
-      ? `Comando inviato a ${server}, verifico che sia partito (${n}s)…`
-      : `Comando inviato a ${server}, controllo l'esito…`;
+      ? t("countdown.checking", {server, n})
+      : t("countdown.result", {server});
   };
   scrivi(restanti);
   conto = setInterval(() => {
@@ -641,7 +830,7 @@ async function eseguiAvvio(url, payload, nomeMostrato, clearCmd) {
   $("startOut").replaceChildren();
 
   const vista = schedaAvvio(nomeMostrato);
-  passo(vista.passi, "Preparazione…");
+  passo(vista.passi, t("start.preparing"));
 
   let esito = null, inCoda = null;
   try {
@@ -668,7 +857,7 @@ async function eseguiAvvio(url, payload, nomeMostrato, clearCmd) {
           vista.nome.textContent = vista.nome.title = ev.filename;
         } else if (ev.event === "trying") {
           fermaConto();
-          passo(vista.passi, `Provo ${ev.server}…`, null, `${ev.index}/${ev.total}`);
+          passo(vista.passi, t("start.trying", {server: ev.server}), null, `${ev.index}/${ev.total}`);
         } else if (ev.event === "waiting") {
           avviaConto(vista.passi.lastElementChild, ev.server, ev.seconds);
         } else if (ev.event === "failed") {
@@ -677,10 +866,10 @@ async function eseguiAvvio(url, payload, nomeMostrato, clearCmd) {
           if (u) {
             u.classList.add("ko");
             u.lastElementChild.textContent = ev.reason === "connessione"
-              ? `${ev.server} non raggiungibile`
-              : `${ev.server} non ha avviato il download`;
+              ? t("fo.unreachable", {server: ev.server})
+              : t("fo.notStarted", {server: ev.server});
           }
-          if (ev.index < ev.total) passo(vista.passi, "Passo al server successivo…");
+          if (ev.index < ev.total) passo(vista.passi, t("fo.next"));
         } else if (ev.event === "queued") {
           fermaConto();
           inCoda = ev;
@@ -697,27 +886,27 @@ async function eseguiAvvio(url, payload, nomeMostrato, clearCmd) {
     // l'elenco, che e' la sola fonte di verita'.
     $("starting").replaceChildren();
     $("startOut").innerHTML =
-      `<p class="note err">✕ Collegamento interrotto durante l'avvio: ${esc(e.message)}</p>` +
-      `<p class="note">Il download potrebbe essere partito lo stesso: controlla l'elenco qui sotto.</p>`;
+      `<p class="note err">${t("start.interrupted", {msg: esc(e.message)})}</p>` +
+      `<p class="note">${t("start.maybe")}</p>`;
     refresh();
   }
 
   if (inCoda) {
     $("starting").replaceChildren();
-    const dove = inCoda.server ? ` su <b>${esc(inCoda.server)}</b>` : "";
+    const dove = inCoda.server ? " " + t("queue.onServer", {server: `<b>${esc(inCoda.server)}</b>`}) : "";
     $("startOut").innerHTML =
-      `<p class="note">⏳ Server pieni: download messo in coda${dove} (posizione ${inCoda.position}). ` +
-      `Parte da solo appena si libera un posto.</p>`;
+      `<p class="note">${t("start.queued", {dove, pos: inCoda.position})}` +
+      `${t("start.queuedTail")}</p>`;
     if (clearCmd) { $("cmd").value = ""; $("fname").value = ""; }
     refresh();
   }
 
   if (esito) {
     const tried = esito.attempts.map(a => `<pre>${esc(a.server)}: ${esc(a.error)}</pre>`).join("");
-    const as = esito.filename ? ` — salvato come <b>${esc(esito.filename)}</b>` : "";
+    const as = esito.filename ? t("start.savedAs", {name: esc(esito.filename)}) : "";
     if (esito.ok) {
-      passo(vista.passi, `Avviato su ${esito.server}. Attendo i primi dati…`, "ok");
-      $("startOut").innerHTML = `<p class="note ok">✓ Avviato su <b>${esc(esito.server)}</b>${as}</p>${tried}`;
+      passo(vista.passi, t("start.startedWait", {server: esito.server}), "ok");
+      $("startOut").innerHTML = `<p class="note ok">${t("start.startedOk", {server: esc(esito.server), as})}</p>${tried}`;
       attesaSessione = esito.server + "|" + esito.session;
       // Se il polling ha gia' mostrato la scheda vera, quella di avvio va via
       // subito: altrimenti resterebbero visibili entrambe fino al giro dopo.
@@ -728,7 +917,7 @@ async function eseguiAvvio(url, payload, nomeMostrato, clearCmd) {
       setTimeout(() => { if (attesaSessione) { attesaSessione = null; $("starting").replaceChildren(); } }, 30000);
     } else {
       $("starting").replaceChildren();
-      $("startOut").innerHTML = `<p class="note err">✕ Nessun server ha avviato il download.</p>${tried}`;
+      $("startOut").innerHTML = `<p class="note err">${t("start.none")}</p>${tried}`;
     }
     refresh();
   }
@@ -741,7 +930,7 @@ async function eseguiAvvio(url, payload, nomeMostrato, clearCmd) {
 
 // Rilancio di un download fallito: il server ripesca il comando salvato.
 function riprova(node, server, session) {
-  const nome = node.querySelector(".fname").textContent || "rilancio del download";
+  const nome = node.querySelector(".fname").textContent || t("retry.name");
   eseguiAvvio("/api/retry", {server, session}, nome, false);
 }
 
@@ -782,8 +971,8 @@ function fmtSize(b) {
    In piu' i dati vengono scritti con textContent, quindi non c'e' alcun
    percorso in cui contenuto del server venga interpretato come HTML. */
 // `unknown` non e' un errore: e' un comando vivo di cui non sappiamo leggere
-// l'avanzamento (curl, yt-dlp…). Va detto in italiano, non col nome interno.
-const LABEL = {done: "completato", error: "errore", unknown: "in esecuzione"};
+// l'avanzamento (curl, yt-dlp…). Va detto a parole, non col nome interno.
+function labelStato(stato) { return t("state." + stato) || stato; }
 
 const cards = new Map();   // "server|sessione" -> elemento
 
@@ -799,17 +988,15 @@ function buildCard() {
   node.className = "card";
   node.innerHTML =
     '<div class="card-top"><span class="fname"></span>' +
-    '<a class="pull" download title="Scarica sul dispositivo" aria-label="Scarica sul dispositivo" hidden>' +
+    '<a class="pull" download data-i18n-title="pull.title" data-i18n-aria="pull.title" hidden>' +
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
         'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
         '<path d="M12 3v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg></a>' +
-    '<button class="retry" aria-label="Riprova il download" title="Rilancia questo download" hidden>↻</button>' +
-    '<button class="stop" aria-label="Elimina download e file" title="Elimina download e file dal server">✕</button></div>' +
+    '<button class="retry" data-i18n-aria="retry.aria" data-i18n-title="retry.title" hidden>↻</button>' +
+    '<button class="stop" data-i18n-aria="stop.aria" data-i18n-title="stop.title">✕</button></div>' +
     '<div class="progline"><div class="bar"><i></i></div><span class="pct"></span></div>' +
-    '<div class="pullline" hidden title="Percentuale dei byte inviati dal server. ' +
-      'Precede di qualche punto quella del client (es. IDM), che tiene i segmenti ' +
-      'in RAM prima di scriverli su disco.">' +
-      '<span class="tag">⤓ inviato dal server</span>' +
+    '<div class="pullline" hidden data-i18n-title="pullbar.title">' +
+      '<span class="tag"></span>' +
       '<div class="bar"><i></i></div><span class="pct"></span></div>' +
     '<div class="meta"></div><pre hidden></pre>';
 
@@ -829,8 +1016,8 @@ function buildCard() {
   node.querySelector(".stop").onclick = async (e) => {
     const b = e.currentTarget;
     // Il kill cancella anche il file dal server: e' irreversibile, si chiede conferma.
-    const nome = b.dataset.file || "questo download";
-    if (!confirm(`Eliminare ${nome} dal server?\n\nIl file viene cancellato definitivamente.`)) return;
+    const nome = b.dataset.file || t("kill.thisDownload");
+    if (!confirm(t("kill.confirm", {name: nome}))) return;
     b.disabled = true;
     node.classList.add("removing");
     try {
@@ -844,10 +1031,11 @@ function buildCard() {
       // Eliminazione fallita: la scheda torna com'era, con l'errore in chiaro.
       node.classList.remove("removing");
       b.disabled = false;
-      const meta = node.children[2];
-      meta.replaceChildren(el("span", "err", "eliminazione fallita: " + err.message));
+      const meta = node.children[3];
+      meta.replaceChildren(el("span", "err", t("kill.failed", {msg: err.message})));
     }
   };
+  applyStaticI18n(node);          // localizza titoli/aria della scheda appena creata
   return node;
 }
 
@@ -874,9 +1062,9 @@ function updateCard(node, r) {
     retry.hidden = true;
     stop.hidden = true;
     progline.hidden = true;
-    meta.replaceChildren(el("span", "chip off", "irraggiungibile"));
+    meta.replaceChildren(el("span", "chip off", t("state.unreachable")));
   } else {
-    const name = r.file || "download in avvio…";
+    const name = r.file || t("card.starting");
     fname.textContent = fname.title = name;
     // Il pull compare solo quando il download e' completato e il file esiste.
     const canPull = r.state === "done" && r.file;
@@ -917,7 +1105,7 @@ function updateCard(node, r) {
       if (p.eta) { bits.push(el("span", "sep", "·")); bits.push(el("span", "num", "eta " + p.eta)); }
     } else {
       bits.push(el("span", r.state === "error" ? "err" : r.state === "done" ? "ok" : "",
-                    LABEL[r.state] || r.state));
+                    labelStato(r.state)));
     }
     meta.replaceChildren(...bits);
   }
@@ -951,7 +1139,7 @@ function avviaPull(node, server, file) {
   };
   prep(true);
   fill.style.width = "0%"; pct.textContent = "";
-  tag.innerHTML = 'Preparazione dello scaricamento<span class="punti"></span>';
+  tag.innerHTML = esc(t("pull.preparing")) + '<span class="punti"></span>';
 
   let visto = false, tentativiVuoti = 0;
   const chiudi = (msg) => {
@@ -972,7 +1160,7 @@ function avviaPull(node, server, file) {
     } catch { return; }                          // errore momentaneo: si riprova
     if (!s.active) {
       // Nessuna voce: o non e' ancora partito, o e' finito e gia' ripulito.
-      if (visto) { fill.style.width = "100%"; pct.textContent = "100%"; chiudi("⤓ completato"); }
+      if (visto) { fill.style.width = "100%"; pct.textContent = "100%"; chiudi(t("pull.done")); }
       else if (++tentativiVuoti > 50) chiudi();  // ~30s senza mai partire: si rinuncia
       // (con "scarica tutti" un pull puo' aspettare il suo turno nel browser)
       return;
@@ -981,7 +1169,7 @@ function avviaPull(node, server, file) {
     if (s.done) {
       prep(false);
       fill.style.width = "100%"; pct.textContent = "100%";
-      chiudi("⤓ completato");
+      chiudi(t("pull.done"));
       return;
     }
     // Byte reali in arrivo: si esce dalla fase indeterminata e si mostra la %.
@@ -989,13 +1177,11 @@ function avviaPull(node, server, file) {
     if (linea.classList.contains("pending")) return;   // ancora 0%: resta indeterminata
     fill.style.width = s.percent + "%";
     pct.textContent = s.percent + "%";
-    const seg = s.segments > 1 ? ` · ${s.segments} segmenti` : "";
-    // "inviato dal server": questa percentuale conta i byte spinti verso il
-    // client, che precedono di qualche punto quelli scritti da IDM (che tiene
-    // molti segmenti in RAM prima di scriverli su disco). A 99% l'invio e' finito
-    // e manca solo la scrittura lato client.
-    tag.textContent = (s.percent >= 99 ? "⤓ invio completato, scrittura sul client…"
-                                       : "⤓ inviato dal server") + seg;
+    const seg = s.segments > 1 ? t("pull.segments", {n: s.segments}) : "";
+    // "inviato dal server": la percentuale conta i byte spinti verso il client,
+    // che precedono di qualche punto quelli scritti da IDM. A 99% l'invio e'
+    // finito e manca solo la scrittura lato client.
+    tag.textContent = (s.percent >= 99 ? t("pull.completing") : t("pull.sent")) + seg;
   }, 600);
 }
 
@@ -1004,7 +1190,7 @@ function avviaPull(node, server, file) {
 function showSkeleton() {
   const list = $("rows");
   const note = el("p", "hint loading");
-  note.append(el("span", "dot"), el("span", null, "Interrogazione dei server in corso…"));
+  note.append(el("span", "dot"), el("span", null, t("skeleton.querying")));
 
   const frag = document.createDocumentFragment();
   frag.append(note);
@@ -1090,7 +1276,7 @@ function renderRows(rows) {
     $("sortBar").hidden = true;
     const box = el("div", "empty");
     box.append(el("div", "big", "⬇"),
-               el("p", null, "Nessun download attivo. Incolla un comando qui sopra per iniziare."));
+               el("p", null, t("empty.msg")));
     list.append(box);
     return;
   }
@@ -1157,13 +1343,13 @@ function renderServers(stati) {
     pill.append(el("span", "nome", s.name));
     if (!s.online) {
       pill.classList.add("off");
-      pill.append(el("span", "free", "offline"));
+      pill.append(el("span", "free", t("srv.offline")));
     } else if (s.free_bytes != null) {
       const free = s.free_bytes, tot = s.total_bytes || 0;
       const frac = tot ? free / tot : 1;
       if (free < 1e9 || frac < 0.05) pill.classList.add("crit");
       else if (free < 3e9 || frac < 0.10) pill.classList.add("low");
-      pill.append(el("span", "free", fmtSize(free) + " liberi"));
+      pill.append(el("span", "free", fmtSize(free) + " " + t("srv.free")));
     } else {
       pill.append(el("span", "free", "—"));
     }
@@ -1191,7 +1377,7 @@ function renderQueue(items) {
     nome.title = it.command;
     const canc = el("button", "stop");
     canc.textContent = "✕";
-    canc.title = "Togli dalla coda";
+    canc.title = t("queue.remove");
     canc.onclick = async () => {
       canc.disabled = true;
       try { await api("/api/queue-remove", jsonPost({id: it.id})); refresh(); }
@@ -1199,9 +1385,9 @@ function renderQueue(items) {
     };
     top.append(nome, canc);
     const meta = el("div", "meta");
-    meta.append(el("span", "chip qk", `in coda · ${i + 1}`));
+    meta.append(el("span", "chip qk", t("queue.pos", {n: i + 1})));
     meta.append(el("span", "sep", "·"));
-    meta.append(el("span", "", it.server ? "su " + it.server : "primo server libero"));
+    meta.append(el("span", "", it.server ? t("queue.onServer", {server: it.server}) : t("queue.firstFree")));
     card.append(top, meta);
     return card;
   }));
@@ -1218,17 +1404,17 @@ let primoGiro = true;
 function aggiornaTastoNotifiche() {
   const b = $("bNotify");
   const attive = notifiche && ("Notification" in window) && Notification.permission === "granted";
-  b.textContent = "🔔 Notifiche: " + (attive ? "on" : "off");
+  b.textContent = attive ? t("notify.on") : t("notify.off");
   b.classList.toggle("on", attive);
 }
 
 $("bNotify").onclick = async () => {
-  if (!("Notification" in window)) { alert("Questo browser non supporta le notifiche."); return; }
+  if (!("Notification" in window)) { alert(t("notify.unsupported")); return; }
   if (notifiche) { notifiche = false; localStorage.setItem("wd_notify", "0"); }
   else {
     let p = Notification.permission;
     if (p === "default") p = await Notification.requestPermission();
-    if (p !== "granted") { alert("Permesso notifiche negato dal browser."); aggiornaTastoNotifiche(); return; }
+    if (p !== "granted") { alert(t("notify.denied")); aggiornaTastoNotifiche(); return; }
     notifiche = true; localStorage.setItem("wd_notify", "1");
   }
   aggiornaTastoNotifiche();
@@ -1244,8 +1430,8 @@ function controllaFine(rows) {
     if (!r.session) continue;
     const prima = statoPrec.get(r.session);
     if (!primoGiro && prima && prima !== r.state) {
-      if (r.state === "done") notifica("✓ Download completato", (r.file || "file") + " su " + r.server);
-      else if (r.state === "error") notifica("✕ Download fallito", (r.file || "download") + " su " + r.server);
+      if (r.state === "done") notifica(t("notify.doneTitle"), t("notify.body", {file: r.file || "file", server: r.server}));
+      else if (r.state === "error") notifica(t("notify.failTitle"), t("notify.body", {file: r.file || "download", server: r.server}));
     }
     statoPrec.set(r.session, r.state);
   }
@@ -1269,7 +1455,7 @@ function aggiornaBulk() {
 $("bDelDone").onclick = async () => {
   const done = completati();
   if (!done.length) return;
-  if (!confirm(`Eliminare dal server ${done.length} download completati?\n\nI file vengono cancellati definitivamente.`)) return;
+  if (!confirm(t("bulk.delConfirm", {n: done.length}))) return;
   for (const r of done) {
     try {
       await api("/api/kill", jsonPost({server: r.server, session: r.session}));
@@ -1387,9 +1573,12 @@ async function loadConfig() {
   servers = cfg.servers;
   $("autodel").checked = !!cfg.autodelete;
   $("maxpar").value = cfg.max_per_server ?? 0;
+  $("lang").value = localStorage.getItem("wd_lang") || "auto";
   $("banner").hidden = cfg.has_key;
   serverOptions(); serverRows();
 }
+
+$("lang").onchange = () => setLang($("lang").value);
 
 $("addSrv").onclick = () => {
   servers.push({name: "", host: "", user: "root", port: 22, download_dir: "/root"});
@@ -1404,7 +1593,7 @@ $("saveCfg").onclick = async () => {
     if ($("key").value.trim()) payload.key = $("key").value;
     await api("/api/config", jsonPost(payload));
     $("key").value = "";
-    out.className = "ok"; out.textContent = "✓ Salvato";
+    out.className = "ok"; out.textContent = t("cfg.saved");
     await loadConfig();
   } catch (e) { out.className = "err"; out.textContent = e.message; }
 };
@@ -1419,11 +1608,12 @@ $("loadFiles").onclick = async () => {
   $("fileRows").innerHTML = body.files.map(f =>
     `<tr><td class="fname">${esc(f.name)}</td><td class="num">${esc(f.size)}</td>
      <td class="num">${esc(f.mtime)}</td>
-     <td><a class="pull" title="Scarica sul dispositivo"
+     <td><a class="pull" download title="${esc(t("pull.title"))}"
         href="/api/pull?server=${s}&file=${encodeURIComponent(f.name)}">⤓</a></td></tr>`).join("")
-    || '<tr><td colspan="4">Nessun file.</td></tr>';
+    || `<tr><td colspan="4">${esc(t("files.empty"))}</td></tr>`;
 };
 
+applyStaticI18n();          // prima pittura gia' nella lingua giusta
 showSkeleton();
 loadConfig().then(refresh);
 </script>
