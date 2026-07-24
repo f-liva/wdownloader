@@ -799,7 +799,7 @@ function buildCard() {
   node.className = "card";
   node.innerHTML =
     '<div class="card-top"><span class="fname"></span>' +
-    '<a class="pull" title="Scarica sul dispositivo" aria-label="Scarica sul dispositivo" hidden>' +
+    '<a class="pull" download title="Scarica sul dispositivo" aria-label="Scarica sul dispositivo" hidden>' +
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
         'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
         '<path d="M12 3v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg></a>' +
@@ -884,6 +884,10 @@ function updateCard(node, r) {
     if (canPull) {
       pull.href = "/api/pull?server=" + encodeURIComponent(r.server) +
                   "&file=" + encodeURIComponent(r.file);
+      // L'attributo `download` col nome del file rende ogni pull un download vero
+      // e indipendente: senza, cliccarne piu' d'uno sarebbe una navigazione del
+      // frame e ogni nuova annullerebbe la precedente (partiva un solo file).
+      pull.setAttribute("download", r.file);
       pull.dataset.server = r.server;
       pull.dataset.file = r.file;
     }
