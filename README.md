@@ -7,6 +7,7 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/f-liva/wdownloader/actions/workflows/tests.yml"><img src="https://github.com/f-liva/wdownloader/actions/workflows/tests.yml/badge.svg" alt="tests"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
   <img src="https://img.shields.io/badge/python-3.12-3776ab.svg" alt="Python 3.12">
   <img src="https://img.shields.io/badge/FastAPI-uvicorn-009688.svg" alt="FastAPI">
