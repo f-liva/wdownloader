@@ -84,6 +84,24 @@ file back to you when it's ready.
   been fully delivered to you.
 - **Self-updating UI** — an open tab notices a new deploy and reloads itself.
 
+## Screenshots
+
+<p align="center">
+  <img src="assets/screenshot-dashboard.png" alt="WDownloader dashboard" width="90%">
+</p>
+
+<p align="center">
+  <em>Dashboard: live downloads, free disk per server, queue, and one-click retry / pull.</em>
+</p>
+
+<p align="center">
+  <img src="assets/screenshot-settings.png" alt="WDownloader settings" width="90%">
+</p>
+
+<p align="center">
+  <em>Settings: SSH key, servers, per-server concurrency limit, auto-delete.</em>
+</p>
+
 ## Requirements
 
 - One or more **servers you can reach over SSH** (any cheap VPS works), each with `wget`,

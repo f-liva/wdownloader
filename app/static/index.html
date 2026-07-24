@@ -1276,11 +1276,17 @@ async function refresh() {
 
     $("sActive").textContent = inCorso.length;
     $("sSpeed").textContent = fmtSpeed(bytes);
-    const online = Math.max(0, servers.length - down);
-    $("sServers").textContent = servers.length ? `${online}/${servers.length}` : "—";
+    // Online/offline dallo stato reale dei server (server_status), non dalle righe
+    // dei download: un server senza download in corso puo' comunque essere giu'.
+    const stati = body.servers || [];
+    const totale = stati.length || servers.length;
+    const online = stati.length ? stati.filter(s => s.online).length
+                                : Math.max(0, servers.length - down);
+    const giu = totale - online;
+    $("sServers").textContent = totale ? `${online}/${totale}` : "—";
     $("sActive").className = "v accent num";
     $("sSpeed").className = "v num";
-    $("sServers").className = "v num" + (down ? " bad" : "");
+    $("sServers").className = "v num" + (giu ? " bad" : "");
 
     renderServers(body.servers || []);
     renderQueue(body.queue || []);
