@@ -161,9 +161,11 @@ pip3 install --user -r requirements.txt
 WD_VAR_DIR=/tmp/wd-dev python3 -m uvicorn app.main:app --reload --port 8099
 ```
 
-Run the tests (plain `assert`, no framework):
+Run the tests (plain `assert`, no framework — they monkeypatch SSH, so no servers
+are needed). `httpx` is only required by `fastapi.testclient`:
 
 ```bash
+pip3 install --user httpx
 for t in tests/test_*.py; do python3 "$t"; done
 ```
 
