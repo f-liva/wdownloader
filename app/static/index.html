@@ -858,9 +858,15 @@ function updateCard(node, r) {
   const fill = progline.querySelector("i"), pct = progline.querySelector(".pct");
   const p = r.progress;
 
+  // Si conservano le classi transitorie messe da altra logica (l'alone di
+  // preparazione del pull, l'uscita in eliminazione): riscrivere className da
+  // zero a ogni poll le cancellerebbe, e sui box in attesa di scaricare il glow
+  // sparirebbe al primo aggiornamento.
+  const extra = (node.classList.contains("pull-prep") ? " pull-prep" : "") +
+                (node.classList.contains("removing") ? " removing" : "");
   node.className = "card" +
     (r.state === "unreachable" ? " dead" : r.state === "done" ? " done" :
-     r.state === "error" ? " err" : "");
+     r.state === "error" ? " err" : "") + extra;
 
   if (r.state === "unreachable") {
     fname.textContent = fname.title = r.server;
@@ -960,7 +966,8 @@ function avviaPull(node, server, file) {
     if (!s.active) {
       // Nessuna voce: o non e' ancora partito, o e' finito e gia' ripulito.
       if (visto) { fill.style.width = "100%"; pct.textContent = "100%"; chiudi("⤓ completato"); }
-      else if (++tentativiVuoti > 16) chiudi();  // ~10s senza mai partire: si rinuncia
+      else if (++tentativiVuoti > 50) chiudi();  // ~30s senza mai partire: si rinuncia
+      // (con "scarica tutti" un pull puo' aspettare il suo turno nel browser)
       return;
     }
     visto = true;
