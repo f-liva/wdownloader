@@ -1,0 +1,19 @@
+lzc-sdk-version: '0.1'
+name: WDownloader
+package: cloud.lazycat.app.wdownloader
+version: 0.9.8
+description: Web download manager that runs wget on remote servers over SSH with failover
+
+application:
+  routes:
+    - /=http://wdownloader.cloud.lazycat.app.wdownloader.lzcapp:8000
+  subdomain: wdownloader
+
+services:
+  wdownloader:
+    image: docker.io/fliva/wdownloader:0.9.8
+    binds:
+      - /lzcapp/var/data:/data
+    environment:
+      - WD_VAR_DIR=/data
+      - TZ=Europe/Rome

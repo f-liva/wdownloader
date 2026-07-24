@@ -1,0 +1,24 @@
+package: cloud.lazycat.app.wdownloader
+version: 0.9.8
+name: WDownloader
+description: Web download manager that runs wget on remote servers over SSH with failover
+author: Federico Liva
+license: Apache-2.0
+homepage: https://github.com/f-liva/wdownloader
+
+locales:
+  en-US:
+    name: WDownloader
+    description: Web download manager that runs wget on remote servers over SSH with failover
+  it-IT:
+    name: WDownloader
+    description: Download manager web che lancia wget sui server remoti via SSH con failover
+  zh-CN:
+    name: WDownloader
+    description: 通过 SSH 在远程服务器上运行 wget 的网页下载管理器，支持故障转移
+
+permissions:
+  required:
+    - net.internet
+  optional:
+    - net.lan

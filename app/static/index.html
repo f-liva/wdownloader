@@ -1,0 +1,1379 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WDownloader</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0b0f14;
+    --surface: #141a22;
+    --surface-2: #1a2230;
+    --border: #232d3d;
+    --border-soft: #1c2532;
+    --text: #e6edf3;
+    --muted: #8b98a9;
+    --accent: #38bdf8;
+    --accent-deep: #0ea5e9;
+    --ok: #3fb950;
+    --err: #f85149;
+    --warn: #d29922;
+    --radius: 14px;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; }
+  /* Senza questa, un `display` esplicito su una classe batte l'attributo hidden
+     (stessa specificita', regola successiva) e l'elemento resta visibile. */
+  [hidden] { display: none !important; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    /* Due aloni freddi molto tenui: danno profondita' senza disturbare la lettura. */
+    background-image:
+      radial-gradient(900px 500px at 15% -10%, #38bdf814, transparent 60%),
+      radial-gradient(700px 400px at 100% 0%, #0ea5e90f, transparent 55%);
+    background-attachment: fixed;
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 1.25rem 4rem; }
+
+  /* ---------- Testata ---------- */
+  header.top {
+    position: sticky; top: 0; z-index: 10;
+    background: #0b0f14e6;
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .top-in {
+    max-width: 1080px; margin: 0 auto; padding: .7rem 1.25rem;
+    display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: .6rem; margin-right: auto; }
+  .brand img { width: 30px; height: 30px; border-radius: 8px; display: block; }
+  .brand b { font-size: 1.02rem; letter-spacing: -.01em; font-weight: 650; }
+  .ver {
+    font-family: var(--mono); font-size: .68rem; color: var(--muted);
+    border: 1px solid var(--border-soft); border-radius: 99px;
+    padding: .08rem .45rem; white-space: nowrap;
+  }
+
+  nav.tabs { display: flex; gap: .2rem; background: var(--surface); padding: .25rem;
+             border: 1px solid var(--border-soft); border-radius: 11px; }
+  nav.tabs button {
+    background: none; border: 0; color: var(--muted); font: inherit; font-size: .9rem;
+    padding: .38rem .85rem; border-radius: 8px; cursor: pointer;
+    transition: background .15s, color .15s;
+  }
+  nav.tabs button:hover { color: var(--text); }
+  nav.tabs button.on { background: var(--surface-2); color: var(--text); font-weight: 600; }
+
+  section { display: none; }
+  section.on { display: block; animation: rise .25s ease both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+
+  /* ---------- Striscia di stato ---------- */
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: .75rem; margin: 1.5rem 0; }
+  .stat {
+    background: var(--surface); border: 1px solid var(--border-soft);
+    border-radius: var(--radius); padding: .85rem 1rem;
+  }
+  .stat .v { font-size: 1.5rem; font-weight: 640; letter-spacing: -.02em;
+             font-variant-numeric: tabular-nums; line-height: 1.15; }
+  .stat .k { font-size: .7rem; text-transform: uppercase; letter-spacing: .09em;
+             color: var(--muted); margin-top: .15rem; }
+  .stat .v.accent { color: var(--accent); }
+  .stat .v.bad { color: var(--err); }
+
+  /* Striscia server: spazio libero sulla download_dir, per accorgersi in tempo
+     di un disco che sta per riempirsi (il wget fallirebbe a meta'). */
+  .srvstrip { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .7rem; }
+  .srvstrip[hidden] { display: none; }
+  .srvpill {
+    display: flex; align-items: center; gap: .5rem; font-size: .76rem;
+    background: var(--surface); border: 1px solid var(--border-soft);
+    border-radius: 99px; padding: .3rem .7rem; color: #b9c6d6;
+  }
+  .srvpill .dot { width: 7px; height: 7px; border-radius: 99px; background: var(--ok); flex: none; }
+  .srvpill.off { color: var(--muted); }
+  .srvpill.off .dot { background: #556; }
+  .srvpill.low { border-color: #6a4a1f; color: #e3b341; }
+  .srvpill.low .dot { background: #e3b341; }
+  .srvpill.crit { border-color: #6a2a2a; color: var(--err); }
+  .srvpill.crit .dot { background: var(--err); }
+  .srvpill .free { font-variant-numeric: tabular-nums; opacity: .85; }
+
+  /* ---------- Barra comando ---------- */
+  .composer {
+    background: linear-gradient(180deg, var(--surface-2), var(--surface));
+    border: 1px solid var(--border); border-radius: var(--radius);
+    padding: .55rem; display: flex; gap: .5rem; flex-wrap: wrap;
+    transition: border-color .18s, box-shadow .18s;
+  }
+  .composer:focus-within { border-color: var(--accent);
+                           box-shadow: 0 0 0 4px #38bdf822; }
+  .composer input, .composer select {
+    background: #0f141b; border: 1px solid var(--border-soft); color: var(--text);
+    font: inherit; padding: .62rem .8rem; border-radius: 10px; outline: none;
+  }
+  .composer input::placeholder { color: #6b7789; }
+  .composer input:focus, .composer select:focus { border-color: #2f3f55; }
+  #fname { width: 190px; }
+  #cmd { flex: 1; min-width: 240px; font-family: var(--mono); font-size: .88rem; }
+  #cmd:disabled { opacity: .55; }
+  .hint { color: var(--muted); font-size: .78rem; margin: .5rem .2rem 0; }
+  .hint a { color: var(--accent); text-decoration: none; }
+  .hint a:hover { text-decoration: underline; }
+  .hint code { font-family: var(--mono); font-size: .92em; background: #0f141b;
+    border: 1px solid var(--border-soft); border-radius: 5px; padding: .05rem .3rem; }
+
+  .toolbar { display: flex; align-items: center; gap: .5rem; margin: 0 .2rem .7rem;
+    justify-content: space-between; flex-wrap: wrap; }
+  .toolbar[hidden] { display: none; }
+  .toolbar .bulk, .toolbar .tbright { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+  .toolbar label { color: var(--muted); font-size: .78rem; }
+  .toolbar select {
+    background: #0f141b; border: 1px solid var(--border-soft); color: var(--text);
+    font: inherit; font-size: .82rem; padding: .34rem .55rem; border-radius: 8px; outline: none;
+  }
+  .toolbar select:focus { border-color: #2f3f55; }
+  .toolbar button {
+    background: #0f141b; border: 1px solid var(--border-soft); color: #c6d2e0;
+    font: inherit; font-size: .82rem; padding: .34rem .6rem; border-radius: 8px; cursor: pointer;
+    transition: border-color .15s, background .15s, color .15s;
+  }
+  .toolbar button[hidden] { display: none; }
+  .toolbar button:hover { border-color: #2f3f55; }
+  .toolbar #bDelDone:hover { color: var(--err); border-color: #6a2a2a; }
+  .toolbar #bNotify.on { color: var(--accent); border-color: var(--accent); }
+
+  /* ---------- Schede download ---------- */
+  /* minmax(0,1fr) + min-width:0: senza, la cella di griglia eredita min-width:auto
+     e il nome file in nowrap allarga la card oltre il viewport invece di troncarsi. */
+  .list { display: grid; grid-template-columns: minmax(0, 1fr); gap: .7rem; margin-top: 1.5rem; }
+  .card {
+    min-width: 0;
+    background: var(--surface); border: 1px solid var(--border-soft);
+    border-radius: var(--radius); padding: .85rem 1rem;
+    animation: rise .3s ease both; transition: border-color .18s, transform .18s;
+  }
+  .card:hover { border-color: var(--border); }
+  .card.dead { border-color: #45242a; background: #1a1214; }
+  /* Completato: resta in elenco finche' il file esiste sul server, con un colore
+     diverso dal blu dei download in corso per distinguerlo a colpo d'occhio. */
+  .card.done { border-color: #1f4029; background: #101a13; }
+  .card.done .bar > i { background: linear-gradient(90deg, #2ea043, #3fb950); }
+  .card.err  { border-color: #45242a; }
+  /* Uscita: la scheda si ritira invece di sparire di colpo, cosi' si capisce
+     che e' stata eliminata quella e non un'altra. */
+  /* Scheda di avvio: sta in un contenitore suo, cosi' il ridisegno dell'elenco
+     non puo' cancellarla mentre l'avvio e' ancora in corso. */
+  .card.starting { border-color: #2a3a4f; background: #111823; }
+  .card.starting .bar > i {
+    width: 35% !important;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    animation: scorri 1.5s ease-in-out infinite;
+  }
+  @keyframes scorri {
+    0%   { transform: translateX(-120%); }
+    100% { transform: translateX(340%); }
+  }
+  .passi { display: flex; flex-direction: column; gap: .2rem; margin-top: .1rem; }
+  .passo { font-size: .78rem; color: var(--muted); display: flex; gap: .45rem; align-items: baseline; }
+  .passo.corrente { color: var(--text); }
+  .passo.ko { color: var(--err); }
+  .passo.ok { color: var(--ok); }
+  .passo .seg { opacity: .55; font-variant-numeric: tabular-nums; }
+
+  .card.removing {
+    opacity: 0; transform: scale(.97);
+    transition: opacity .22s ease, transform .22s ease;
+    pointer-events: none;
+  }
+  .card-top { display: flex; align-items: center; gap: .75rem; min-width: 0; }
+  .fname {
+    font-family: var(--mono); font-size: .86rem; font-weight: 500;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0;
+  }
+  .stop {
+    background: none; border: 1px solid var(--border); color: var(--muted);
+    width: 28px; height: 28px; border-radius: 8px; cursor: pointer; flex: none;
+    font-size: .8rem; line-height: 1; display: grid; place-items: center;
+    transition: color .15s, border-color .15s, background .15s;
+  }
+  .stop:hover { color: var(--err); border-color: var(--err); background: #f851491a; }
+  .stop:disabled { opacity: .4; cursor: default; }
+  .retry {
+    background: none; border: 1px solid var(--border); color: var(--accent);
+    width: 28px; height: 28px; border-radius: 8px; cursor: pointer; flex: none;
+    font-size: 1rem; line-height: 1; display: grid; place-items: center;
+    transition: color .15s, border-color .15s, background .15s;
+  }
+  .retry[hidden] { display: none; }
+  .retry:hover { border-color: var(--accent); background: #38bdf81a; }
+  .pull {
+    display: grid; place-items: center; flex: none; text-decoration: none;
+    width: 30px; height: 30px; border-radius: 8px; cursor: pointer;
+    border: 1px solid var(--border); color: var(--accent); line-height: 1;
+    transition: border-color .15s, background .15s, transform .1s;
+  }
+  .pull svg { width: 17px; height: 17px; display: block; }
+  .pull:hover { border-color: var(--accent); background: #38bdf81a; }
+  .pull:active { transform: scale(.9); }
+  .pull.done-flash { color: var(--ok); border-color: var(--ok); background: #3fb9501a; }
+
+  /* Preparazione dello scaricamento: fra il clic e il primo byte il server fa
+     uno stat via SSH e apre lo stream. Invece dello spinnerino sull'icona, si
+     anima TUTTO il box con un alone pulsante, cosi' l'utente vede subito che
+     l'azione e' partita anche se il browser non ha ancora reagito. */
+  .card.queued { border-color: #2a3550; background: #10151f; opacity: .9; }
+  .chip.qk { background: #17233b; border-color: #2a3a55; color: #9db4d8; }
+  .card.pull-prep { border-color: var(--accent); animation: alone 1.15s ease-in-out infinite; }
+  @keyframes alone {
+    0%, 100% { box-shadow: 0 0 0 0 #38bdf800; }
+    50%      { box-shadow: 0 0 0 3px #38bdf826; }
+  }
+  .card.pull-prep .pull { color: var(--accent); border-color: var(--accent); background: #38bdf814; }
+
+  .progline { display: flex; align-items: center; gap: .8rem; margin: .7rem 0 .55rem; min-width: 0; }
+  .bar { flex: 1; height: 9px; border-radius: 99px; background: #0f141b;
+         overflow: hidden; border: 1px solid var(--border-soft); }
+  .bar > i {
+    display: block; height: 100%; border-radius: 99px; position: relative;
+    overflow: hidden;
+    background: linear-gradient(90deg, var(--accent-deep), var(--accent));
+    /* I dati arrivano ogni 3s: una transizione lineare poco piu' corta fa
+       avanzare la barra con continuita' invece di farla scattare e fermarsi. */
+    transition: width 2.6s linear;
+  }
+  /* Strisce che scorrono sulla parte gia' scaricata. Il ciclo dell'animazione
+     coincide con il passo del motivo (22px), quindi il loop e' senza cuciture:
+     niente comparsa/sparizione come nel riflesso singolo che attraversava. */
+  .bar > i.live::after {
+    content: ""; position: absolute; inset: 0;
+    background-image: linear-gradient(115deg,
+      #ffffff24 25%, transparent 25%, transparent 50%,
+      #ffffff24 50%, #ffffff24 75%, transparent 75%, transparent);
+    background-size: 22px 100%;
+    animation: stripes .85s linear infinite;
+  }
+  @keyframes stripes { from { background-position: 0 0; } to { background-position: 22px 0; } }
+  .pct { font-variant-numeric: tabular-nums; font-weight: 640; font-size: .95rem;
+         min-width: 3.2rem; text-align: right; }
+
+  /* Seconda barra: il trasferimento del file dal server al browser (pull). */
+  .pullline { display: flex; align-items: center; gap: .6rem; margin: -.1rem 0 .55rem;
+    animation: rise .25s ease both; }
+  .pullline[hidden] { display: none; }
+  .pullline .tag { color: var(--muted); font-size: .74rem; white-space: nowrap; }
+  .pullline .bar { flex: 1; height: 7px; }
+  .pullline .bar > i {
+    background: linear-gradient(90deg, #8957e5, #a371f7);   /* viola: diverso dal download */
+    display: block; height: 100%; border-radius: 99px; width: 0;
+    transition: width .5s linear;
+  }
+  .pullline .pct { min-width: 2.8rem; font-size: .82rem; }
+  /* Fase di preparazione: barra indeterminata che scorre (non conosciamo ancora
+     la percentuale) e puntini animati sull'etichetta. */
+  .pullline.pending .bar > i {
+    width: 35% !important;
+    background: linear-gradient(90deg, transparent, #a371f7, transparent);
+    animation: scorri 1.25s ease-in-out infinite; transition: none;
+  }
+  .pullline.pending .pct { color: var(--muted); }
+  .pullline .tag .punti::after {
+    content: ""; animation: punti 1.2s steps(4, end) infinite;
+  }
+  @keyframes punti { 0% { content: ""; } 25% { content: "."; }
+    50% { content: ".."; } 75%, 100% { content: "..."; } }
+
+  .meta { display: flex; align-items: center; gap: .55rem; flex-wrap: wrap;
+          color: var(--muted); font-size: .8rem; }
+  .meta .sep { opacity: .4; }
+  .chip {
+    background: var(--surface-2); border: 1px solid var(--border-soft);
+    padding: .1rem .5rem; border-radius: 99px; font-size: .74rem; color: #b9c6d6;
+  }
+  .chip.on  { color: var(--ok);  border-color: #23472c; background: #3fb9501a; }
+  .chip.off { color: var(--err); border-color: #4a2529; background: #f851491a; }
+  .num { font-variant-numeric: tabular-nums; }
+
+  .empty { text-align: center; color: var(--muted); padding: 3.5rem 1rem;
+           border: 1px dashed var(--border); border-radius: var(--radius); }
+  .empty .big { font-size: 2rem; opacity: .45; }
+
+  /* ---------- Scheletro di caricamento ----------
+     Il primo elenco richiede un giro SSH su OGNI server, in sequenza: possono
+     passare diversi secondi. Mostrare la forma del contenuto (piu' un messaggio
+     esplicito) evita che l'attesa sembri "nessun download". */
+  .ph {
+    display: block; border-radius: 6px;
+    background: linear-gradient(90deg, #1b2431 25%, #243146 37%, #1b2431 63%);
+    background-size: 400% 100%;
+    animation: shimmer 1.4s ease-in-out infinite;
+  }
+  @keyframes shimmer { from { background-position: 100% 50%; } to { background-position: 0 50%; } }
+  .card.skel { pointer-events: none; }
+  .loading { display: flex; align-items: center; gap: .5rem; margin: 1.5rem .2rem .35rem; }
+  .loading .dot {
+    width: 7px; height: 7px; border-radius: 99px; background: var(--accent);
+    animation: blink 1.1s ease-in-out infinite;
+  }
+  @keyframes blink { 50% { opacity: .25; } }
+  .pulse { animation: blink 1.3s ease-in-out infinite; color: var(--muted) !important; }
+
+  /* ---------- Pannelli (impostazioni, file) ---------- */
+  .panel { background: var(--surface); border: 1px solid var(--border-soft);
+           border-radius: var(--radius); padding: 1.1rem; margin-top: 1.25rem; }
+  .panel h2 { font-size: .78rem; text-transform: uppercase; letter-spacing: .09em;
+              color: var(--muted); margin: 0 0 .85rem; font-weight: 600; }
+  textarea, .panel input, .panel select {
+    background: #0f141b; border: 1px solid var(--border-soft); color: var(--text);
+    font: inherit; padding: .55rem .7rem; border-radius: 9px; outline: none;
+  }
+  textarea { width: 100%; font-family: var(--mono); font-size: .82rem; resize: vertical; }
+  textarea:focus, .panel input:focus, .panel select:focus { border-color: var(--accent); }
+
+  button.act {
+    background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+    font: inherit; font-size: .88rem; padding: .5rem .95rem; border-radius: 9px;
+    cursor: pointer; transition: border-color .15s, background .15s;
+  }
+  button.act:hover { border-color: var(--accent); background: #38bdf814; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #06202e;
+                   font-weight: 620; }
+  button.primary:hover { background: #7dd3fc; border-color: #7dd3fc; }
+
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: .7rem; text-transform: uppercase; letter-spacing: .07em;
+       color: var(--muted); font-weight: 600; padding: .4rem .45rem; }
+  td { padding: .35rem .45rem; border-top: 1px solid var(--border-soft); font-size: .88rem; }
+  td input { width: 100%; font-size: .84rem; padding: .4rem .55rem; }
+  .row { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
+
+  .banner { display: flex; gap: .7rem; align-items: center; margin-top: 1.25rem;
+            border: 1px solid #4a3a1a; background: #d299221a; color: #f0d08a;
+            padding: .75rem 1rem; border-radius: var(--radius); font-size: .9rem; }
+  .ok { color: var(--ok); } .err { color: var(--err); }
+  .note { margin: .9rem 0 0; font-size: .88rem; }
+  pre { white-space: pre-wrap; word-break: break-word; font-family: var(--mono);
+        font-size: .76rem; color: var(--muted); margin: .35rem 0 0;
+        background: #0f141b; border: 1px solid var(--border-soft);
+        border-radius: 8px; padding: .5rem .6rem; }
+
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  @media (max-width: 620px) {
+    .stats { grid-template-columns: 1fr; }
+    /* Ogni campo su una riga propria: il select non deve piu' dipendere dalla
+       larghezza intrinseca del nome server piu' lungo, che su schermi stretti
+       sfonderebbe il viewport. */
+    #fname, #cmd, #srv { width: 100%; flex: 1 1 100%; min-width: 0; }
+    .brand b { display: none; }
+    nav.tabs { flex-wrap: wrap; }
+    .panel { overflow-x: auto; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-in">
+    <span class="brand"><img src="/apple-touch-icon.png" alt=""><b>WDownloader</b>
+      <span class="ver" id="ver" title="versione · impronta della build">v__VERSION__</span></span>
+    <nav class="tabs">
+      <button data-tab="dl" class="on">Download</button>
+      <button data-tab="cfg">Impostazioni</button>
+      <button data-tab="files">File</button>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+  <div id="banner" class="banner" hidden>
+    <span>⚠</span><span>Chiave SSH non configurata: aprila in <b>Impostazioni</b> per iniziare a scaricare.</span>
+  </div>
+
+  <section id="dl" class="on">
+    <div class="stats">
+      <div class="stat"><div class="v accent num pulse" id="sActive">—</div><div class="k">Download attivi</div></div>
+      <div class="stat"><div class="v num pulse" id="sSpeed">—</div><div class="k">Banda totale</div></div>
+      <div class="stat"><div class="v num pulse" id="sServers">—</div><div class="k">Server online</div></div>
+    </div>
+    <div class="srvstrip" id="srvStrip" hidden></div>
+
+    <div class="composer">
+      <input id="fname" placeholder="rinomina in…"
+             title="Se valorizzato il file viene salvato con questo nome. Compilalo prima di incollare il comando.">
+      <input id="cmd" autofocus placeholder="incolla qui il comando: parte da solo">
+      <select id="srv"><option value="">Auto (failover)</option></select>
+    </div>
+    <p class="hint">Incolla il comando (o premi Invio) e il download parte da solo sul primo server disponibile.</p>
+    <p class="hint">Pensato per l'uso con <a href="https://github.com/zaidka/cliget" target="_blank" rel="noopener noreferrer">cliget</a>: dal browser genera il comando <code>wget</code> completo di cookie e header, poi lo incolli qui.</p>
+
+    <div id="startOut" aria-live="polite"></div>
+    <div class="list" id="starting"></div>
+    <div class="list" id="queue"></div>
+    <div class="toolbar" id="sortBar" hidden>
+      <div class="bulk">
+        <button id="bDelDone" type="button" hidden title="Elimina dal server tutti i download completati">🗑 Completati</button>
+        <button id="bPullAll" type="button" hidden title="Scarica sul dispositivo tutti i completati">⤓ Scarica tutti</button>
+      </div>
+      <div class="tbright">
+        <button id="bNotify" type="button" class="ghostbtn" title="Avvisami quando un download finisce">🔔 Notifiche: off</button>
+        <label for="sortBy">Ordina</label>
+        <select id="sortBy">
+          <option value="stato">In corso, poi per data</option>
+          <option value="dimensione">Dimensione file</option>
+          <option value="data">Data di aggiunta</option>
+          <option value="percentuale">% completamento</option>
+        </select>
+      </div>
+    </div>
+    <div class="list" id="rows"></div>
+  </section>
+
+  <section id="cfg">
+    <div class="panel">
+      <h2>Chiave privata SSH</h2>
+      <textarea id="key" rows="5" placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"></textarea>
+      <p class="hint">Non viene mai rimandata al browser dopo il salvataggio.</p>
+    </div>
+
+    <div class="panel">
+      <h2>Dopo il trasferimento</h2>
+      <label class="row" style="cursor:pointer">
+        <input type="checkbox" id="autodel" style="width:auto">
+        <span>Elimina il file dal server quando e' stato scaricato per intero</span>
+      </label>
+      <p class="hint">Scatta solo se il trasferimento arriva all'ultimo byte in una sola
+        richiesta. Con un download manager multi-segmento non si attiva, perche' non e'
+        possibile sapere se tutti i segmenti sono arrivati.</p>
+    </div>
+
+    <div class="panel">
+      <h2>Download in parallelo</h2>
+      <label class="row" style="cursor:pointer">
+        <span>Massimo per server:</span>
+        <input type="number" id="maxpar" min="0" max="99" step="1" value="0"
+               style="width:80px" title="0 = illimitato">
+      </label>
+      <p class="hint">Oltre questo numero di download attivi su un server, i nuovi vanno
+        in coda e partono da soli appena si libera un posto. <b>0 = illimitato</b> (coda spenta).</p>
+    </div>
+
+    <div class="panel">
+      <h2>Server</h2>
+      <table>
+        <thead><tr><th>Nome</th><th>Host</th><th>User</th><th>Porta</th><th>Cartella download</th><th></th></tr></thead>
+        <tbody id="srvRows"></tbody>
+      </table>
+      <div class="row" style="margin-top:.9rem">
+        <button class="act" id="addSrv">+ Server</button>
+        <button class="act primary" id="saveCfg">Salva</button>
+        <span id="cfgOut"></span>
+      </div>
+    </div>
+  </section>
+
+  <section id="files">
+    <div class="panel">
+      <h2>File sul server</h2>
+      <div class="row">
+        <select id="fileSrv"></select>
+        <button class="act" id="loadFiles">Aggiorna</button>
+      </div>
+      <table style="margin-top:.9rem">
+        <thead><tr><th>Nome</th><th>Dimensione</th><th>Data</th><th></th></tr></thead>
+        <tbody id="fileRows"></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<script>
+// Impronta della pagina, sostituita dal server all'invio. Se il polling ne
+// riporta una diversa, questa scheda sta eseguendo codice vecchio dopo un
+// aggiornamento: si ricarica da sola invece di rompersi in modo incomprensibile.
+const BUILD = "__BUILD__";
+// Il segnaposto si riconosce dalla FORMA, non confrontandolo col suo testo: il
+// server sostituisce ogni occorrenza, quindi un confronto con la stringa
+// letterale diventerebbe un confronto della build con se stessa, sempre vero.
+const IMPRONTA_VALIDA = /^[0-9a-f]{6,}$/.test(BUILD);
+let giaRicaricata = false;
+
+// L'impronta esatta accanto alla versione: due deploy possono avere lo stesso
+// numero ma contenuto diverso, e questa distingue.
+if (IMPRONTA_VALIDA) {
+  document.addEventListener("DOMContentLoaded", () => {
+    const v = document.getElementById("ver");
+    if (v) v.textContent = v.textContent + " · " + BUILD.slice(0, 7);
+  });
+}
+
+function controllaVersione(nuova) {
+  if (!nuova || giaRicaricata) return false;
+  if (!IMPRONTA_VALIDA || nuova === BUILD) return false;   // segnaposto o pari
+  // Paracadute contro un ciclo di ricariche se qualcosa non torna.
+  const ultima = +(sessionStorage.getItem("wd_reload") || 0);
+  if (Date.now() - ultima < 30000) return false;
+  sessionStorage.setItem("wd_reload", String(Date.now()));
+  giaRicaricata = true;
+  // Non location.reload(): quello puo' ripescare dalla cache la stessa pagina
+  // vecchia. Una URL con l'impronta nuova non e' in nessuna cache, quindi
+  // costringe browser e gateway a riscaricare la shell aggiornata.
+  location.replace(location.pathname + "?v=" + encodeURIComponent(nuova));
+  return true;
+}
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => (s ?? "").toString().replace(/[<>&"']/g, c =>
+  ({"<":"&lt;", ">":"&gt;", "&":"&amp;", '"':"&quot;", "'":"&#39;"}[c]));
+let servers = [];
+
+document.querySelectorAll("nav.tabs button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("nav.tabs button").forEach(x => x.classList.toggle("on", x === b));
+  document.querySelectorAll("section").forEach(s => s.classList.toggle("on", s.id === b.dataset.tab));
+});
+
+async function api(path, opts) {
+  const res = await fetch(path, opts);
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.detail || res.statusText);
+  return body;
+}
+
+const jsonPost = (body) => ({
+  method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)
+});
+
+/* ---------- avvio ---------- */
+// `starting` evita doppi avvii mentre la richiesta e' in volo: l'avvio puo'
+// durare fino a 8 secondi per ogni server tentato.
+let starting = false;
+
+// Scheda mostrata durante l'avvio: il failover puo' durare decine di secondi
+// e senza nulla a schermo sembra che il clic non abbia avuto effetto.
+function schedaAvvio(nomeMostrato) {
+  const card = el("article", "card starting");
+  const top = el("div", "card-top");
+  const nome = el("span", "fname", nomeMostrato);
+  nome.title = nomeMostrato;
+  top.append(nome);
+  const prog = el("div", "progline");
+  const bar = el("div", "bar");
+  bar.append(document.createElement("i"));
+  prog.append(bar);
+  const passi = el("div", "passi");
+  card.append(top, prog, passi);
+  $("starting").replaceChildren(card);
+  return {card, passi, nome};
+}
+
+function passo(passi, testo, classe, seg) {
+  // Il passo precedente smette di essere "corrente": resta come storia.
+  const ultimo = passi.lastElementChild;
+  if (ultimo) ultimo.classList.remove("corrente");
+  const riga = el("div", "passo corrente" + (classe ? " " + classe : ""));
+  if (seg) riga.append(el("span", "seg", seg));
+  riga.append(el("span", null, testo));
+  passi.append(riga);
+  return riga;
+}
+
+// Sessione appena avviata: la scheda di avvio resta finche' il polling non la
+// mostra davvero, altrimenti sparirebbe per ricomparire qualche secondo dopo.
+let attesaSessione = null;
+
+// Conto alla rovescia dell'attesa di verifica. Non e' una stima: il server
+// aspetta davvero quei secondi prima di controllare se il download e' partito.
+let conto = null;
+
+function fermaConto() {
+  if (conto) { clearInterval(conto); conto = null; }
+}
+
+function avviaConto(riga, server, secondi) {
+  fermaConto();
+  if (!riga) return;
+  const testo = riga.lastElementChild;
+  let restanti = secondi;
+  const scrivi = (n) => {
+    testo.textContent = n > 0
+      ? `Comando inviato a ${server}, verifico che sia partito (${n}s)…`
+      : `Comando inviato a ${server}, controllo l'esito…`;
+  };
+  scrivi(restanti);
+  conto = setInterval(() => {
+    restanti -= 1;
+    scrivi(restanti);
+    if (restanti <= 0) fermaConto();
+  }, 1000);
+}
+
+async function startDownload() {
+  const command = $("cmd").value.trim();
+  if (starting || !command) return;
+  await eseguiAvvio("/api/download",
+    {command, server: $("srv").value, filename: $("fname").value.trim()},
+    $("fname").value.trim() || command.slice(0, 90), true);
+}
+
+// Avvio (nuovo download o rilancio): mostra la scheda di avvio, consuma lo stream
+// NDJSON degli eventi e ne racconta i passi. `clearCmd` svuota il campo comando
+// solo per un avvio vero, non per un rilancio.
+async function eseguiAvvio(url, payload, nomeMostrato, clearCmd) {
+  if (starting) return;
+  starting = true;
+  $("cmd").disabled = true;
+  $("startOut").replaceChildren();
+
+  const vista = schedaAvvio(nomeMostrato);
+  passo(vista.passi, "Preparazione…");
+
+  let esito = null, inCoda = null;
+  try {
+    const res = await fetch(url, jsonPost(payload));
+    if (!res.ok) {
+      const b = await res.json().catch(() => ({}));
+      throw new Error(b.detail || res.statusText);
+    }
+
+    // NDJSON: una riga per evento, letta mentre arriva.
+    const reader = res.body.getReader();
+    const dec = new TextDecoder();
+    let resto = "";
+    while (true) {
+      const {value, done} = await reader.read();
+      if (done) break;
+      resto += dec.decode(value, {stream: true});
+      const righe = resto.split("\n");
+      resto = righe.pop();
+      for (const riga of righe) {
+        if (!riga.trim()) continue;
+        const ev = JSON.parse(riga);
+        if (ev.event === "start" && ev.filename) {
+          vista.nome.textContent = vista.nome.title = ev.filename;
+        } else if (ev.event === "trying") {
+          fermaConto();
+          passo(vista.passi, `Provo ${ev.server}…`, null, `${ev.index}/${ev.total}`);
+        } else if (ev.event === "waiting") {
+          avviaConto(vista.passi.lastElementChild, ev.server, ev.seconds);
+        } else if (ev.event === "failed") {
+          fermaConto();
+          const u = vista.passi.lastElementChild;
+          if (u) {
+            u.classList.add("ko");
+            u.lastElementChild.textContent = ev.reason === "connessione"
+              ? `${ev.server} non raggiungibile`
+              : `${ev.server} non ha avviato il download`;
+          }
+          if (ev.index < ev.total) passo(vista.passi, "Passo al server successivo…");
+        } else if (ev.event === "queued") {
+          fermaConto();
+          inCoda = ev;
+        } else if (ev.event === "result") {
+          fermaConto();
+          esito = ev.result;
+        }
+      }
+    }
+  } catch (e) {
+    fermaConto();
+    // La connessione puo' cadere DOPO che il comando e' partito sul server:
+    // dire "fallito" sarebbe una bugia. Si dichiara l'incertezza e si guarda
+    // l'elenco, che e' la sola fonte di verita'.
+    $("starting").replaceChildren();
+    $("startOut").innerHTML =
+      `<p class="note err">✕ Collegamento interrotto durante l'avvio: ${esc(e.message)}</p>` +
+      `<p class="note">Il download potrebbe essere partito lo stesso: controlla l'elenco qui sotto.</p>`;
+    refresh();
+  }
+
+  if (inCoda) {
+    $("starting").replaceChildren();
+    const dove = inCoda.server ? ` su <b>${esc(inCoda.server)}</b>` : "";
+    $("startOut").innerHTML =
+      `<p class="note">⏳ Server pieni: download messo in coda${dove} (posizione ${inCoda.position}). ` +
+      `Parte da solo appena si libera un posto.</p>`;
+    if (clearCmd) { $("cmd").value = ""; $("fname").value = ""; }
+    refresh();
+  }
+
+  if (esito) {
+    const tried = esito.attempts.map(a => `<pre>${esc(a.server)}: ${esc(a.error)}</pre>`).join("");
+    const as = esito.filename ? ` — salvato come <b>${esc(esito.filename)}</b>` : "";
+    if (esito.ok) {
+      passo(vista.passi, `Avviato su ${esito.server}. Attendo i primi dati…`, "ok");
+      $("startOut").innerHTML = `<p class="note ok">✓ Avviato su <b>${esc(esito.server)}</b>${as}</p>${tried}`;
+      attesaSessione = esito.server + "|" + esito.session;
+      // Se il polling ha gia' mostrato la scheda vera, quella di avvio va via
+      // subito: altrimenti resterebbero visibili entrambe fino al giro dopo.
+      if (cards.has(attesaSessione)) { attesaSessione = null; $("starting").replaceChildren(); }
+      if (clearCmd) { $("cmd").value = ""; $("fname").value = ""; }
+      // Rete di sicurezza: se il polling non la mostra (sessione gia' conclusa,
+      // server lento), la scheda di avvio non deve restare li' per sempre.
+      setTimeout(() => { if (attesaSessione) { attesaSessione = null; $("starting").replaceChildren(); } }, 30000);
+    } else {
+      $("starting").replaceChildren();
+      $("startOut").innerHTML = `<p class="note err">✕ Nessun server ha avviato il download.</p>${tried}`;
+    }
+    refresh();
+  }
+
+  fermaConto();
+  starting = false;
+  $("cmd").disabled = false;
+  if (clearCmd) $("cmd").focus();
+}
+
+// Rilancio di un download fallito: il server ripesca il comando salvato.
+function riprova(node, server, session) {
+  const nome = node.querySelector(".fname").textContent || "rilancio del download";
+  eseguiAvvio("/api/retry", {server, session}, nome, false);
+}
+
+// `paste` scatta prima che il valore sia aggiornato: si legge al giro dopo.
+$("cmd").addEventListener("paste", () => setTimeout(startDownload, 0));
+$("cmd").addEventListener("keydown", (e) => { if (e.key === "Enter") startDownload(); });
+
+/* ---------- velocita' ---------- */
+function speedToBytes(s) {
+  const m = /^([\d.,]+)\s*([KMGT]?)B\/s$/i.exec((s || "").trim());
+  if (!m) return 0;
+  const n = parseFloat(m[1].replace(",", "."));
+  const mult = {"": 1, K: 1024, M: 1048576, G: 1073741824, T: 1099511627776}[m[2].toUpperCase()];
+  return isNaN(n) ? 0 : n * mult;
+}
+
+function fmtSpeed(b) {
+  if (!(b > 0)) return "—";
+  const u = ["B/s", "KB/s", "MB/s", "GB/s"];
+  let i = 0;
+  while (b >= 1024 && i < u.length - 1) { b /= 1024; i++; }
+  return (i > 0 && b < 10 ? b.toFixed(1) : Math.round(b)) + " " + u[i];
+}
+
+function fmtSize(b) {
+  if (!(b > 0)) return null;
+  const u = ["B", "KB", "MB", "GB", "TB"];
+  let i = 0;
+  while (b >= 1024 && i < u.length - 1) { b /= 1024; i++; }
+  return (i > 0 && b < 10 ? b.toFixed(1) : Math.round(b)) + " " + u[i];
+}
+
+/* ---------- schede download ----------
+   Le schede si aggiornano SUL POSTO invece di essere ricostruite a ogni poll:
+   ricreandole ogni 3 secondi l'animazione di comparsa ripartirebbe da capo
+   (lampeggio) e la barra non potrebbe animare la crescita, perche' la
+   transizione ha bisogno di un elemento che persiste fra un giro e l'altro.
+   In piu' i dati vengono scritti con textContent, quindi non c'e' alcun
+   percorso in cui contenuto del server venga interpretato come HTML. */
+// `unknown` non e' un errore: e' un comando vivo di cui non sappiamo leggere
+// l'avanzamento (curl, yt-dlp…). Va detto in italiano, non col nome interno.
+const LABEL = {done: "completato", error: "errore", unknown: "in esecuzione"};
+
+const cards = new Map();   // "server|sessione" -> elemento
+
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text != null) n.textContent = text;
+  return n;
+}
+
+function buildCard() {
+  const node = document.createElement("article");
+  node.className = "card";
+  node.innerHTML =
+    '<div class="card-top"><span class="fname"></span>' +
+    '<a class="pull" title="Scarica sul dispositivo" aria-label="Scarica sul dispositivo" hidden>' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
+        'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        '<path d="M12 3v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg></a>' +
+    '<button class="retry" aria-label="Riprova il download" title="Rilancia questo download" hidden>↻</button>' +
+    '<button class="stop" aria-label="Elimina download e file" title="Elimina download e file dal server">✕</button></div>' +
+    '<div class="progline"><div class="bar"><i></i></div><span class="pct"></span></div>' +
+    '<div class="pullline" hidden title="Percentuale dei byte inviati dal server. ' +
+      'Precede di qualche punto quella del client (es. IDM), che tiene i segmenti ' +
+      'in RAM prima di scriverli su disco.">' +
+      '<span class="tag">⤓ inviato dal server</span>' +
+      '<div class="bar"><i></i></div><span class="pct"></span></div>' +
+    '<div class="meta"></div><pre hidden></pre>';
+
+  // Clic sul pull: parte un download nativo (<a download>), qui non lo si
+  // interrompe. Si avvia solo il polling dell'avanzamento, che il server conosce
+  // perche' i byte passano da lui via SSH.
+  node.querySelector(".pull").addEventListener("click", (e) => {
+    const a = e.currentTarget;
+    if (a.dataset.server && a.dataset.file) avviaPull(node, a.dataset.server, a.dataset.file);
+  });
+
+  node.querySelector(".retry").onclick = (e) => {
+    const b = e.currentTarget;
+    if (b.dataset.server && b.dataset.session) riprova(node, b.dataset.server, b.dataset.session);
+  };
+
+  node.querySelector(".stop").onclick = async (e) => {
+    const b = e.currentTarget;
+    // Il kill cancella anche il file dal server: e' irreversibile, si chiede conferma.
+    const nome = b.dataset.file || "questo download";
+    if (!confirm(`Eliminare ${nome} dal server?\n\nIl file viene cancellato definitivamente.`)) return;
+    b.disabled = true;
+    node.classList.add("removing");
+    try {
+      await api("/api/kill", jsonPost({server: b.dataset.server, session: b.dataset.session}));
+      // Via subito dall'elenco: aspettare refresh() significherebbe aspettare un
+      // giro SSH su ogni server, e se un refresh e' gia' in volo anche il ciclo
+      // successivo. La scheda resterebbe visibile per secondi dopo l'eliminazione.
+      dropCard(b.dataset.server, b.dataset.session);
+      refresh();                       // riallinea il resto, senza bloccare
+    } catch (err) {
+      // Eliminazione fallita: la scheda torna com'era, con l'errore in chiaro.
+      node.classList.remove("removing");
+      b.disabled = false;
+      const meta = node.children[2];
+      meta.replaceChildren(el("span", "err", "eliminazione fallita: " + err.message));
+    }
+  };
+  return node;
+}
+
+function updateCard(node, r) {
+  const [top, progline, pullline, meta, raw] = node.children;
+  const fname = top.children[0], pull = top.children[1],
+        retry = top.children[2], stop = top.children[3];
+  const fill = progline.querySelector("i"), pct = progline.querySelector(".pct");
+  const p = r.progress;
+
+  node.className = "card" +
+    (r.state === "unreachable" ? " dead" : r.state === "done" ? " done" :
+     r.state === "error" ? " err" : "");
+
+  if (r.state === "unreachable") {
+    fname.textContent = fname.title = r.server;
+    pull.hidden = true;
+    retry.hidden = true;
+    stop.hidden = true;
+    progline.hidden = true;
+    meta.replaceChildren(el("span", "chip off", "irraggiungibile"));
+  } else {
+    const name = r.file || "download in avvio…";
+    fname.textContent = fname.title = name;
+    // Il pull compare solo quando il download e' completato e il file esiste.
+    const canPull = r.state === "done" && r.file;
+    pull.hidden = !canPull;
+    if (canPull) {
+      pull.href = "/api/pull?server=" + encodeURIComponent(r.server) +
+                  "&file=" + encodeURIComponent(r.file);
+      pull.dataset.server = r.server;
+      pull.dataset.file = r.file;
+    }
+    // Riprova: solo su download in errore, e solo se c'e' una sessione da cui
+    // ripescare il comando salvato.
+    const canRetry = r.state === "error" && r.session;
+    retry.hidden = !canRetry;
+    if (canRetry) { retry.dataset.server = r.server; retry.dataset.session = r.session; }
+    stop.hidden = !r.session;
+    stop.dataset.server = r.server;
+    stop.dataset.session = r.session || "";
+    stop.dataset.file = r.file || "";
+    progline.hidden = false;
+
+    const finito = r.state === "done" || r.state === "error";
+    fill.style.width = finito ? "100%" : (p ? p.percent + "%" : "100%");
+    fill.style.opacity = (p || finito) ? 1 : .3;
+    fill.classList.toggle("live", !finito);
+    pct.textContent = r.state === "done" ? "100%" : (p && !finito ? p.percent + "%" : "");
+
+    const bits = [el("span", "chip", r.server)];
+    const dim = fmtSize(r.size_bytes);
+    if (dim) { bits.push(el("span", "sep", "·")); bits.push(el("span", "num", dim)); }
+    if (p && !finito) {
+      bits.push(el("span", "sep", "·"));
+      bits.push(el("span", "num", p.speed));
+      if (p.eta) { bits.push(el("span", "sep", "·")); bits.push(el("span", "num", "eta " + p.eta)); }
+    } else {
+      bits.push(el("span", r.state === "error" ? "err" : r.state === "done" ? "ok" : "",
+                    LABEL[r.state] || r.state));
+    }
+    meta.replaceChildren(...bits);
+  }
+
+  const showRaw = !!r.raw && (!p || r.state === "unreachable");
+  raw.textContent = showRaw ? r.raw : "";
+  raw.hidden = !showRaw;
+}
+
+// Avanzamento del pull (file dal server al browser). Il server sa quanti byte
+// ha INVIATO perche' passano da lui via SSH, ma quei byte precedono di qualche
+// MB di buffer quelli che il browser (o IDM) ha davvero scritto: per questo la
+// percentuale si ferma a 99% e l'indicatore NON sparisce a "byte inviati", ma
+// solo quando il server ha finito di trasmettere la risposta (s.done), che e'
+// il momento piu' vicino al completamento reale che possa osservare.
+// "attenzione ai segmenti": con un download manager la percentuale viene
+// dall'unione dei tratti, non da una singola richiesta.
+function avviaPull(node, server, file) {
+  const linea = node.children[2];               // .pullline
+  const fill = linea.querySelector("i"), pct = linea.querySelector(".pct");
+  const tag = linea.querySelector(".tag");
+  if (node._pullTimer) clearInterval(node._pullTimer);
+  linea.hidden = false;
+
+  // Fase di preparazione: tutto il box pulsa e la barra scorre indeterminata,
+  // finche' non arrivano byte veri. Cosi' l'azione si vede subito, anche prima
+  // che il browser reagisca.
+  const prep = (on) => {
+    node.classList.toggle("pull-prep", on);
+    linea.classList.toggle("pending", on);
+  };
+  prep(true);
+  fill.style.width = "0%"; pct.textContent = "";
+  tag.innerHTML = 'Preparazione dello scaricamento<span class="punti"></span>';
+
+  let visto = false, tentativiVuoti = 0;
+  const chiudi = (msg) => {
+    clearInterval(node._pullTimer); node._pullTimer = null;
+    prep(false);
+    if (msg) tag.textContent = msg;
+    setTimeout(() => { if (!node._pullTimer) linea.hidden = true; }, 2500);
+  };
+
+  node._pullTimer = setInterval(async () => {
+    let s;
+    try {
+      s = await api("/api/pull-progress?server=" + encodeURIComponent(server) +
+                    "&file=" + encodeURIComponent(file));
+    } catch { return; }                          // errore momentaneo: si riprova
+    if (!s.active) {
+      // Nessuna voce: o non e' ancora partito, o e' finito e gia' ripulito.
+      if (visto) { fill.style.width = "100%"; pct.textContent = "100%"; chiudi("⤓ completato"); }
+      else if (++tentativiVuoti > 16) chiudi();  // ~10s senza mai partire: si rinuncia
+      return;
+    }
+    visto = true;
+    if (s.done) {
+      prep(false);
+      fill.style.width = "100%"; pct.textContent = "100%";
+      chiudi("⤓ completato");
+      return;
+    }
+    // Byte reali in arrivo: si esce dalla fase indeterminata e si mostra la %.
+    if (s.percent > 0) prep(false);
+    if (linea.classList.contains("pending")) return;   // ancora 0%: resta indeterminata
+    fill.style.width = s.percent + "%";
+    pct.textContent = s.percent + "%";
+    const seg = s.segments > 1 ? ` · ${s.segments} segmenti` : "";
+    // "inviato dal server": questa percentuale conta i byte spinti verso il
+    // client, che precedono di qualche punto quelli scritti da IDM (che tiene
+    // molti segmenti in RAM prima di scriverli su disco). A 99% l'invio e' finito
+    // e manca solo la scrittura lato client.
+    tag.textContent = (s.percent >= 99 ? "⤓ invio completato, scrittura sul client…"
+                                       : "⤓ inviato dal server") + seg;
+  }, 600);
+}
+
+// Il primo elenco interroga ogni server via SSH, uno dopo l'altro: possono
+// passare diversi secondi. Senza nulla a schermo sembra "nessun download".
+function showSkeleton() {
+  const list = $("rows");
+  const note = el("p", "hint loading");
+  note.append(el("span", "dot"), el("span", null, "Interrogazione dei server in corso…"));
+
+  const frag = document.createDocumentFragment();
+  frag.append(note);
+  [58, 74, 46].forEach(w => {
+    const card = el("article", "card skel");
+    card.setAttribute("aria-hidden", "true");
+    const top = el("div", "card-top");
+    const name = el("span", "ph");
+    name.style.cssText = `height:13px;width:${w}%`;
+    top.append(name);
+    const prog = el("div", "progline");
+    const bar = el("span", "ph");
+    bar.style.cssText = "height:9px;flex:1";
+    prog.append(bar);
+    const meta = el("div", "meta");
+    const m = el("span", "ph");
+    m.style.cssText = "height:11px;width:180px";
+    meta.append(m);
+    card.append(top, prog, meta);
+    frag.append(card);
+  });
+
+  list.replaceChildren(frag);
+  $("rows").setAttribute("aria-busy", "true");
+}
+
+// Schede appena eliminate: un refresh gia' in volo quando si preme elimina
+// torna con dati vecchi e la farebbe ricomparire. Si ignorano per qualche
+// secondo, il tempo che il server rifletta l'eliminazione.
+const appenaTolte = new Map();
+const SOPPRESSIONE_MS = 10000;
+
+// Toglie una scheda subito, senza aspettare il prossimo giro di polling.
+function dropCard(server, session) {
+  const key = server + "|" + (session || "-");
+  appenaTolte.set(key, Date.now());
+  const node = cards.get(key);
+  if (!node) return;
+  cards.delete(key);
+  // Si lascia finire la transizione di uscita, poi si toglie dal DOM.
+  node.addEventListener("transitionend", () => node.remove(), {once: true});
+  setTimeout(() => node.remove(), 400);      // rete di sicurezza
+  if (!cards.size) renderRows([]);           // elenco vuoto -> messaggio
+}
+
+// Data di aggiunta: il nome sessione la codifica (download-AAAAMMGG-HHMMSS…),
+// quindi non serve trasmetterla a parte. Chi non la rispetta (nessuna sessione)
+// finisce in fondo.
+function sessMillis(r) {
+  const m = /(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})/.exec(r.session || "");
+  if (!m) return 0;
+  return Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]);
+}
+
+function pctOf(r) { return r.state === "done" ? 100 : (r.progress ? r.progress.percent : 0); }
+
+// Primo criterio sempre lo stato: in corso, poi errori, poi completati, infine
+// server giu'. Cosi' "cosa manca" resta in cima con qualunque ordinamento. Il
+// secondo criterio e' quello scelto; a parita', i piu' recenti prima.
+const GRUPPO = r => r.state === "unreachable" ? 3 : r.state === "done" ? 2 : r.state === "error" ? 1 : 0;
+
+function ordina(rows) {
+  const modo = $("sortBy").value;
+  return rows.slice().sort((a, b) =>
+    GRUPPO(a) - GRUPPO(b) ||
+    (modo === "dimensione" ? (b.size_bytes || 0) - (a.size_bytes || 0) :
+     modo === "percentuale" ? pctOf(b) - pctOf(a) :
+     0) ||
+    sessMillis(b) - sessMillis(a));
+}
+
+let ultimeRighe = [];
+
+function renderRows(rows) {
+  ultimeRighe = rows;
+  const list = $("rows");
+  list.removeAttribute("aria-busy");
+
+  if (!rows.length) {
+    appenaTolte.clear();
+    cards.clear();
+    list.replaceChildren();
+    $("sortBar").hidden = true;
+    const box = el("div", "empty");
+    box.append(el("div", "big", "⬇"),
+               el("p", null, "Nessun download attivo. Incolla un comando qui sopra per iniziare."));
+    list.append(box);
+    return;
+  }
+  if (!cards.size) list.replaceChildren();
+
+  const seen = new Set();
+  for (const r of ordina(rows)) {
+    const key = r.server + "|" + (r.session || "-");
+    if (attesaSessione && key === attesaSessione) {
+      attesaSessione = null;
+      $("starting").replaceChildren();     // ora c'e' la scheda vera
+    }
+    const tolta = appenaTolte.get(key);
+    if (tolta !== undefined) {
+      if (Date.now() - tolta < SOPPRESSIONE_MS) continue;   // risposta stantia
+      appenaTolte.delete(key);
+    }
+    seen.add(key);
+    let node = cards.get(key);
+    if (!node) { node = buildCard(); cards.set(key, node); }
+    updateCard(node, r);
+    // Riappendere un nodo gia' presente lo sposta in fondo: iterando in ordine
+    // si allinea il DOM all'ordinamento senza ricostruire nulla (le animazioni
+    // CSS non ripartono per un semplice spostamento).
+    list.append(node);
+  }
+  for (const [key, node] of cards) {
+    if (!seen.has(key)) { node.remove(); cards.delete(key); }
+  }
+  $("sortBar").hidden = cards.size === 0;
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  $("sortBy").onchange = () => { if (cards.size) renderRows(ultimeRighe); };
+  aggiornaTastoNotifiche();
+});
+
+// Striscia dei server con lo spazio libero. Soglie: sotto il 5% o sotto 1 GB
+// e' critico (rosso), sotto il 10% o sotto 3 GB e' basso (giallo).
+function renderServers(stati) {
+  const strip = $("srvStrip");
+  if (!stati.length) { strip.hidden = true; return; }
+  strip.hidden = false;
+  strip.replaceChildren(...stati.map(s => {
+    const pill = el("div", "srvpill");
+    pill.append(el("span", "dot"));
+    pill.append(el("span", "nome", s.name));
+    if (!s.online) {
+      pill.classList.add("off");
+      pill.append(el("span", "free", "offline"));
+    } else if (s.free_bytes != null) {
+      const free = s.free_bytes, tot = s.total_bytes || 0;
+      const frac = tot ? free / tot : 1;
+      if (free < 1e9 || frac < 0.05) pill.classList.add("crit");
+      else if (free < 3e9 || frac < 0.10) pill.classList.add("low");
+      pill.append(el("span", "free", fmtSize(free) + " liberi"));
+    } else {
+      pill.append(el("span", "free", "—"));
+    }
+    return pill;
+  }));
+}
+
+/* ---------- coda ---------- */
+// Le voci in coda non sono ancora sessioni screen: le mostra qui, sopra l'elenco,
+// con un tasto per toglierle. Partono da sole quando lo scheduler libera un posto.
+function renderQueue(items) {
+  const box = $("queue");
+  if (!items || !items.length) { box.replaceChildren(); return; }
+  box.replaceChildren(...items.map((it, i) => {
+    const card = el("article", "card queued");
+    const top = el("div", "card-top");
+    const nome = el("span", "fname", it.filename || it.command);
+    nome.title = it.command;
+    const canc = el("button", "stop");
+    canc.textContent = "✕";
+    canc.title = "Togli dalla coda";
+    canc.onclick = async () => {
+      canc.disabled = true;
+      try { await api("/api/queue-remove", jsonPost({id: it.id})); refresh(); }
+      catch { canc.disabled = false; }
+    };
+    top.append(nome, canc);
+    const meta = el("div", "meta");
+    meta.append(el("span", "chip qk", `in coda · ${i + 1}`));
+    meta.append(el("span", "sep", "·"));
+    meta.append(el("span", "", it.server ? "su " + it.server : "primo server libero"));
+    card.append(top, meta);
+    return card;
+  }));
+}
+
+/* ---------- notifiche di fine download ---------- */
+// Avvisa quando un download passa a concluso o in errore. Si tiene lo stato
+// precedente per sessione e si notifica solo le TRANSIZIONI di sessioni gia'
+// viste (al primo caricamento non si spara una raffica di notifiche).
+let notifiche = localStorage.getItem("wd_notify") === "1";
+const statoPrec = new Map();
+let primoGiro = true;
+
+function aggiornaTastoNotifiche() {
+  const b = $("bNotify");
+  const attive = notifiche && ("Notification" in window) && Notification.permission === "granted";
+  b.textContent = "🔔 Notifiche: " + (attive ? "on" : "off");
+  b.classList.toggle("on", attive);
+}
+
+$("bNotify").onclick = async () => {
+  if (!("Notification" in window)) { alert("Questo browser non supporta le notifiche."); return; }
+  if (notifiche) { notifiche = false; localStorage.setItem("wd_notify", "0"); }
+  else {
+    let p = Notification.permission;
+    if (p === "default") p = await Notification.requestPermission();
+    if (p !== "granted") { alert("Permesso notifiche negato dal browser."); aggiornaTastoNotifiche(); return; }
+    notifiche = true; localStorage.setItem("wd_notify", "1");
+  }
+  aggiornaTastoNotifiche();
+};
+
+function notifica(titolo, corpo) {
+  if (!notifiche || !("Notification" in window) || Notification.permission !== "granted") return;
+  try { new Notification(titolo, {body: corpo, tag: corpo}); } catch {}
+}
+
+function controllaFine(rows) {
+  for (const r of rows) {
+    if (!r.session) continue;
+    const prima = statoPrec.get(r.session);
+    if (!primoGiro && prima && prima !== r.state) {
+      if (r.state === "done") notifica("✓ Download completato", (r.file || "file") + " su " + r.server);
+      else if (r.state === "error") notifica("✕ Download fallito", (r.file || "download") + " su " + r.server);
+    }
+    statoPrec.set(r.session, r.state);
+  }
+  // Dimentica le sessioni sparite, cosi' la mappa non cresce all'infinito.
+  const vive = new Set(rows.map(r => r.session));
+  for (const s of [...statoPrec.keys()]) if (!vive.has(s)) statoPrec.delete(s);
+  primoGiro = false;
+}
+
+/* ---------- azioni in blocco ---------- */
+function completati() {
+  return ultimeRighe.filter(r => r.state === "done" && r.session);
+}
+
+function aggiornaBulk() {
+  const done = completati();
+  $("bDelDone").hidden = done.length === 0;
+  $("bPullAll").hidden = done.filter(r => r.file).length === 0;
+}
+
+$("bDelDone").onclick = async () => {
+  const done = completati();
+  if (!done.length) return;
+  if (!confirm(`Eliminare dal server ${done.length} download completati?\n\nI file vengono cancellati definitivamente.`)) return;
+  for (const r of done) {
+    try {
+      await api("/api/kill", jsonPost({server: r.server, session: r.session}));
+      dropCard(r.server, r.session);
+    } catch {}
+  }
+  refresh();
+};
+
+$("bPullAll").onclick = () => {
+  const done = completati().filter(r => r.file);
+  // Un clic reale sul link .pull di ogni scheda: fa partire il download nativo
+  // e la nostra animazione di avanzamento. Sfalsati, per non farli bloccare dal
+  // browser tutti insieme.
+  done.forEach((r, i) => setTimeout(() => {
+    const node = cards.get(r.server + "|" + (r.session || "-"));
+    const a = node && node.querySelector(".pull");
+    if (a && !a.hidden) a.click();
+  }, i * 500));
+};
+
+// Un solo ciclo: ogni giro programma il successivo solo dopo essere finito, cosi'
+// con un server lento le richieste non si accumulano.
+let refreshTimer = null, refreshing = false;
+
+async function refresh() {
+  if (refreshing) return;
+  refreshing = true;
+  clearTimeout(refreshTimer);
+  try {
+    const body = await api("/api/downloads");
+    if (controllaVersione(body.build)) return;
+    $("banner").hidden = body.has_key;
+    const rows = body.downloads;
+
+    const live = rows.filter(r => r.state !== "unreachable");
+    const down = rows.filter(r => r.state === "unreachable").length;
+    // Solo i download davvero in corso: l'hardcopy di uno concluso conserva la
+    // riga con la velocita' media finale, che altrimenti verrebbe sommata per sempre.
+    const inCorso = live.filter(r => r.state !== "done" && r.state !== "error");
+    const bytes = inCorso.reduce((t, r) => t + (r.progress ? speedToBytes(r.progress.speed) : 0), 0);
+
+    $("sActive").textContent = inCorso.length;
+    $("sSpeed").textContent = fmtSpeed(bytes);
+    const online = Math.max(0, servers.length - down);
+    $("sServers").textContent = servers.length ? `${online}/${servers.length}` : "—";
+    $("sActive").className = "v accent num";
+    $("sSpeed").className = "v num";
+    $("sServers").className = "v num" + (down ? " bad" : "");
+
+    renderServers(body.servers || []);
+    renderQueue(body.queue || []);
+    controllaFine(rows);
+    renderRows(rows);
+    aggiornaBulk();
+  } catch (e) {
+    cards.clear();
+    $("rows").replaceChildren(el("div", "empty err", e.message));
+  } finally {
+    refreshing = false;
+    refreshTimer = setTimeout(refresh, 3000);
+  }
+}
+
+/* ---------- impostazioni ---------- */
+function serverOptions() {
+  $("srv").innerHTML = '<option value="">Auto (failover)</option>' +
+    servers.map(s => `<option>${esc(s.name)}</option>`).join("");
+  $("fileSrv").innerHTML = servers.map(s => `<option>${esc(s.name)}</option>`).join("");
+}
+
+function serverRows() {
+  $("srvRows").innerHTML = servers.map((s, i) => `<tr>
+    <td><input data-i="${i}" data-k="name" value="${esc(s.name)}"></td>
+    <td><input data-i="${i}" data-k="host" value="${esc(s.host)}"></td>
+    <td><input data-i="${i}" data-k="user" value="${esc(s.user || "root")}"></td>
+    <td><input data-i="${i}" data-k="port" value="${esc(s.port || 22)}"></td>
+    <td><input data-i="${i}" data-k="download_dir" value="${esc(s.download_dir || "/root")}"></td>
+    <td class="row"><button class="act" data-test="${i}">Test</button> <span id="t${i}"></span></td>
+  </tr>`).join("");
+
+  $("srvRows").querySelectorAll("input").forEach(inp => inp.oninput = () => {
+    servers[inp.dataset.i][inp.dataset.k] = inp.value;
+  });
+
+  $("srvRows").querySelectorAll("[data-test]").forEach(btn => btn.onclick = async () => {
+    const out = $("t" + btn.dataset.test);
+    out.className = ""; out.textContent = "…";
+    try {
+      await api("/api/config", jsonPost({servers}));
+      const r = await api("/api/config/test", jsonPost({server: servers[btn.dataset.test].name}));
+      out.className = r.ok ? "ok" : "err";
+      out.textContent = r.ok ? "OK" : r.message;
+    } catch (e) { out.className = "err"; out.textContent = e.message; }
+  });
+}
+
+async function loadConfig() {
+  const cfg = await api("/api/config");
+  servers = cfg.servers;
+  $("autodel").checked = !!cfg.autodelete;
+  $("maxpar").value = cfg.max_per_server ?? 0;
+  $("banner").hidden = cfg.has_key;
+  serverOptions(); serverRows();
+}
+
+$("addSrv").onclick = () => {
+  servers.push({name: "", host: "", user: "root", port: 22, download_dir: "/root"});
+  serverRows();
+};
+
+$("saveCfg").onclick = async () => {
+  const out = $("cfgOut");
+  try {
+    const payload = {servers, autodelete: $("autodel").checked,
+                     max_per_server: Math.max(0, parseInt($("maxpar").value, 10) || 0)};
+    if ($("key").value.trim()) payload.key = $("key").value;
+    await api("/api/config", jsonPost(payload));
+    $("key").value = "";
+    out.className = "ok"; out.textContent = "✓ Salvato";
+    await loadConfig();
+  } catch (e) { out.className = "err"; out.textContent = e.message; }
+};
+
+/* ---------- file ---------- */
+$("loadFiles").onclick = async () => {
+  const server = $("fileSrv").value;
+  if (!server) return;
+  const body = await api("/api/files?server=" + encodeURIComponent(server)).catch(() => ({files: []}));
+  const s = encodeURIComponent(server);
+  // encodeURIComponent non produce apici, quindi il valore e' sicuro dentro href="…"
+  $("fileRows").innerHTML = body.files.map(f =>
+    `<tr><td class="fname">${esc(f.name)}</td><td class="num">${esc(f.size)}</td>
+     <td class="num">${esc(f.mtime)}</td>
+     <td><a class="pull" title="Scarica sul dispositivo"
+        href="/api/pull?server=${s}&file=${encodeURIComponent(f.name)}">⤓</a></td></tr>`).join("")
+    || '<tr><td colspan="4">Nessun file.</td></tr>';
+};
+
+showSkeleton();
+loadConfig().then(refresh);
+</script>
+
+</body>
+</html>
