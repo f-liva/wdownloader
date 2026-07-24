@@ -603,6 +603,7 @@ const MESSAGES = {
     "bulk.delConfirm": "Delete {n} completed downloads from the server?\n\nThe files are deleted permanently.",
     "srv.free": "free", "srv.offline": "offline", "srv.unknown": "—",
     "cfg.saved": "✓ Saved", "files.empty": "No files.", "srv.test": "Test",
+    "pull.waiting": "⏳ waiting to download…",
   },
   it: {
     "nav.download": "Download", "nav.settings": "Impostazioni", "nav.files": "File",
@@ -670,6 +671,7 @@ const MESSAGES = {
     "bulk.delConfirm": "Eliminare dal server {n} download completati?\n\nI file vengono cancellati definitivamente.",
     "srv.free": "liberi", "srv.offline": "offline", "srv.unknown": "—",
     "cfg.saved": "✓ Salvato", "files.empty": "Nessun file.", "srv.test": "Test",
+    "pull.waiting": "⏳ in attesa di scaricamento…",
   },
 };
 
@@ -1465,21 +1467,38 @@ $("bDelDone").onclick = async () => {
   refresh();
 };
 
+// Glow "in attesa di scaricamento" su un box: stessa barra viola indeterminata
+// della preparazione, con etichetta d'attesa. Usato per far vedere che i file
+// completati sono pronti e aspettano il loro turno in "scarica tutti".
+function attesaScarico(node, on) {
+  if (!node) return;
+  const linea = node.children[2];               // .pullline
+  node.classList.toggle("pull-prep", on);
+  linea.classList.toggle("pending", on);
+  linea.hidden = !on;
+  if (on) {
+    linea.querySelector("i").style.width = "0%";
+    linea.querySelector(".pct").textContent = "";
+    linea.querySelector(".tag").textContent = t("pull.waiting");
+  }
+}
+
 $("bPullAll").onclick = () => {
   const done = completati().filter(r => r.file);
   if (!done.length) return;
+  // Subito il glow d'attesa su TUTTI i completati: cosi' si vede che sono pronti
+  // e aspettano il turno. Quello in scaricamento passa a "preparazione" da solo.
+  done.forEach(r => attesaScarico(cards.get(r.server + "|" + (r.session || "-")), true));
   // Uno alla volta: il prossimo parte solo quando il precedente e' concluso
   // (utile con IDM e per non saturare i server). Il primo clic e' dentro il gesto
-  // utente; i successivi partono da soli a fine del pull precedente — un download
-  // singolo alla volta, che i browser consentono (il blocco riguarda i download
-  // multipli simultanei).
+  // utente; i successivi partono da soli a fine del pull precedente.
   let i = 0;
   const avanti = () => {
     if (i >= done.length) return;
     const r = done[i++];
     const node = cards.get(r.server + "|" + (r.session || "-"));
     const a = node && node.querySelector(".pull");
-    if (!a || a.hidden) { avanti(); return; }   // non scaricabile: salta al prossimo
+    if (!a || a.hidden) { attesaScarico(node, false); avanti(); return; }  // non scaricabile
     node._onPullDone = avanti;                   // a fine di questo, parte il prossimo
     a.click();                                   // avvia il download (IDM lo intercetta)
   };
