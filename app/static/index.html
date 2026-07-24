@@ -1082,32 +1082,43 @@ function renderRows(rows) {
   }
   if (!cards.size) list.replaceChildren();
 
+  const ordinate = ordina(rows).filter(r => {
+    const key = r.server + "|" + (r.session || "-");
+    const tolta = appenaTolte.get(key);
+    if (tolta !== undefined) {
+      if (Date.now() - tolta < SOPPRESSIONE_MS) return false;   // risposta stantia
+      appenaTolte.delete(key);
+    }
+    return true;
+  });
+
+  // Si riappendono i nodi (per riflettere l'ordinamento nel DOM) SOLO quando
+  // l'ordine cambia davvero. Riappendere a ogni poll re-inserisce ogni elemento
+  // e su alcuni browser (Firefox) riavvia l'animazione CSS: e' il "flash" a ogni
+  // aggiornamento. A ordine invariato le schede si aggiornano sul posto e basta.
+  const ordineNuovo = ordinate.map(r => r.server + "|" + (r.session || "-")).join(",");
+  const riordina = ordineNuovo !== _ordinePrec;
+  _ordinePrec = ordineNuovo;
+
   const seen = new Set();
-  for (const r of ordina(rows)) {
+  for (const r of ordinate) {
     const key = r.server + "|" + (r.session || "-");
     if (attesaSessione && key === attesaSessione) {
       attesaSessione = null;
       $("starting").replaceChildren();     // ora c'e' la scheda vera
     }
-    const tolta = appenaTolte.get(key);
-    if (tolta !== undefined) {
-      if (Date.now() - tolta < SOPPRESSIONE_MS) continue;   // risposta stantia
-      appenaTolte.delete(key);
-    }
     seen.add(key);
     let node = cards.get(key);
     if (!node) { node = buildCard(); cards.set(key, node); }
     updateCard(node, r);
-    // Riappendere un nodo gia' presente lo sposta in fondo: iterando in ordine
-    // si allinea il DOM all'ordinamento senza ricostruire nulla (le animazioni
-    // CSS non ripartono per un semplice spostamento).
-    list.append(node);
+    if (riordina) list.append(node);       // solo se l'ordine e' cambiato
   }
   for (const [key, node] of cards) {
     if (!seen.has(key)) { node.remove(); cards.delete(key); }
   }
   $("sortBar").hidden = cards.size === 0;
 }
+let _ordinePrec = "";
 
 document.addEventListener("DOMContentLoaded", () => {
   $("sortBy").onchange = () => { if (cards.size) renderRows(ultimeRighe); };
@@ -1116,7 +1127,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
 // Striscia dei server con lo spazio libero. Soglie: sotto il 5% o sotto 1 GB
 // e' critico (rosso), sotto il 10% o sotto 3 GB e' basso (giallo).
+let _sigServer = "";
 function renderServers(stati) {
+  // Ridisegna solo se qualcosa e' cambiato: ricostruire a ogni poll fa
+  // sfarfallare la striscia (e riavvia le animazioni su alcuni browser).
+  const sig = JSON.stringify(stati);
+  if (sig === _sigServer) return;
+  _sigServer = sig;
   const strip = $("srvStrip");
   if (!stati.length) { strip.hidden = true; return; }
   strip.hidden = false;
@@ -1143,9 +1160,16 @@ function renderServers(stati) {
 /* ---------- coda ---------- */
 // Le voci in coda non sono ancora sessioni screen: le mostra qui, sopra l'elenco,
 // con un tasto per toglierle. Partono da sole quando lo scheduler libera un posto.
+let _sigCoda = "";
 function renderQueue(items) {
+  items = items || [];
+  // Come per i server: si ridisegna solo al cambiamento, altrimenti le schede
+  // "in coda" rifarebbero l'animazione di comparsa a ogni poll (flash).
+  const sig = JSON.stringify(items);
+  if (sig === _sigCoda) return;
+  _sigCoda = sig;
   const box = $("queue");
-  if (!items || !items.length) { box.replaceChildren(); return; }
+  if (!items.length) { box.replaceChildren(); return; }
   box.replaceChildren(...items.map((it, i) => {
     const card = el("article", "card queued");
     const top = el("div", "card-top");
@@ -1243,14 +1267,16 @@ $("bDelDone").onclick = async () => {
 
 $("bPullAll").onclick = () => {
   const done = completati().filter(r => r.file);
-  // Un clic reale sul link .pull di ogni scheda: fa partire il download nativo
-  // e la nostra animazione di avanzamento. Sfalsati, per non farli bloccare dal
-  // browser tutti insieme.
-  done.forEach((r, i) => setTimeout(() => {
+  // Tutti i clic nello STESSO gesto utente: e' l'unico modo perche' il browser
+  // li consenta (chiede una volta sola "permetti download multipli"). Con un
+  // setTimeout finirebbero fuori dal gesto e il browser bloccherebbe in silenzio
+  // ogni download dopo il primo — il difetto segnalato. Il download manager del
+  // browser poi li accoda o parallelizza da solo.
+  for (const r of done) {
     const node = cards.get(r.server + "|" + (r.session || "-"));
     const a = node && node.querySelector(".pull");
     if (a && !a.hidden) a.click();
-  }, i * 500));
+  }
 };
 
 // Un solo ciclo: ogni giro programma il successivo solo dopo essere finito, cosi'
