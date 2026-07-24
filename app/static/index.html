@@ -959,6 +959,9 @@ function avviaPull(node, server, file) {
     prep(false);
     if (msg) tag.textContent = msg;
     setTimeout(() => { if (!node._pullTimer) linea.hidden = true; }, 2500);
+    // "Scarica tutti" sequenziale: quando questo pull e' concluso, si avvisa chi
+    // aspetta per far partire il prossimo. Una volta sola.
+    if (node._onPullDone) { const cb = node._onPullDone; node._onPullDone = null; cb(); }
   };
 
   node._pullTimer = setInterval(async () => {
@@ -1278,16 +1281,23 @@ $("bDelDone").onclick = async () => {
 
 $("bPullAll").onclick = () => {
   const done = completati().filter(r => r.file);
-  // Tutti i clic nello STESSO gesto utente: e' l'unico modo perche' il browser
-  // li consenta (chiede una volta sola "permetti download multipli"). Con un
-  // setTimeout finirebbero fuori dal gesto e il browser bloccherebbe in silenzio
-  // ogni download dopo il primo — il difetto segnalato. Il download manager del
-  // browser poi li accoda o parallelizza da solo.
-  for (const r of done) {
+  if (!done.length) return;
+  // Uno alla volta: il prossimo parte solo quando il precedente e' concluso
+  // (utile con IDM e per non saturare i server). Il primo clic e' dentro il gesto
+  // utente; i successivi partono da soli a fine del pull precedente — un download
+  // singolo alla volta, che i browser consentono (il blocco riguarda i download
+  // multipli simultanei).
+  let i = 0;
+  const avanti = () => {
+    if (i >= done.length) return;
+    const r = done[i++];
     const node = cards.get(r.server + "|" + (r.session || "-"));
     const a = node && node.querySelector(".pull");
-    if (a && !a.hidden) a.click();
-  }
+    if (!a || a.hidden) { avanti(); return; }   // non scaricabile: salta al prossimo
+    node._onPullDone = avanti;                   // a fine di questo, parte il prossimo
+    a.click();                                   // avvia il download (IDM lo intercetta)
+  };
+  avanti();
 };
 
 // Un solo ciclo: ogni giro programma il successivo solo dopo essere finito, cosi'
