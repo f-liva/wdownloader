@@ -631,6 +631,56 @@ def test_size_bytes_none_se_assente():
         downloads.ssh.run = original
 
 
+# Hardcopy di un server con banner MOTD lungo: il prompt non e' l'ultima riga
+# visibile (e non finisce ne' con # ne' con $), quindi l'euristica sul prompt non
+# puo' accorgersi che il comando e' finito. Vale solo il processo.
+_MOTD_HARDCOPY = (
+    "Current Disk usage  : 30/151GB (21%).\n"
+    "System uptime       : 16 days, 20 hours, 43 minutes.\n"
+    "\n"
+    "======================================\n"
+    "  WELCOME ! TO THE HORE !\n"
+    "======================================\n"
+    "[+] root@server:"
+)
+
+
+def _chunk_run(session, path, running, hardcopy, size=None):
+    esiste = f"1 {size}" if size is not None else "1"
+    return (f"___SESSION___ {session}\n___FILE___ {path}\n"
+            f"___RUNNING___ {1 if running else 0}\n"
+            f"___EXISTS___ {esiste}\n{hardcopy}\n")
+
+
+def test_sessione_conclusa_riconosciuta_dal_processo_non_dal_prompt():
+    payload = _chunk_run("download-20260810-180746-a1d4f1", "/root/film.mp4", False,
+                         _MOTD_HARDCOPY, size=739260258)
+    run, _ = _with_fake_list(payload)
+    original = downloads.ssh.run
+    downloads.ssh.run = run
+    try:
+        rows = [r for r in downloads.list_active() if r["state"] != "unreachable"]
+        assert rows[0]["state"] == "done", rows[0]
+        assert rows[0]["size_bytes"] == 739260258
+    finally:
+        downloads.ssh.run = original
+
+
+def test_sessione_con_processo_vivo_resta_attiva_anche_senza_progresso():
+    # Il processo c'e' ma l'hardcopy non mostra progresso (schermo scrollato):
+    # non va mai marcata conclusa.
+    payload = _chunk_run("download-20260810-180746-a1d4f1", "/root/film.mp4", True,
+                         _MOTD_HARDCOPY)
+    run, _ = _with_fake_list(payload)
+    original = downloads.ssh.run
+    downloads.ssh.run = run
+    try:
+        rows = [r for r in downloads.list_active() if r["state"] != "unreachable"]
+        assert rows[0]["state"] == "unknown", rows[0]
+    finally:
+        downloads.ssh.run = original
+
+
 def _with_fake_list(payload):
     """Sostituisce ssh.run: ritorna payload per vps1, vuoto altrove."""
     calls = []
@@ -1212,4 +1262,6 @@ if __name__ == "__main__":
     test_concluso_stantio_se_qualcuno_sta_riscrivendo_il_file()
     test_duplicati_solo_a_parita_di_file()
     test_list_active_nasconde_e_chiude_il_doppione()
+    test_sessione_conclusa_riconosciuta_dal_processo_non_dal_prompt()
+    test_sessione_con_processo_vivo_resta_attiva_anche_senza_progresso()
     print("test_downloads OK")

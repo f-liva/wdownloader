@@ -111,8 +111,12 @@ _LIST_CMD = (
     # Nome del file dal processo, non dallo schermo: l'hardcopy manda a capo la riga
     # "Saving to:" alla larghezza del terminale e la perde del tutto quando scorre via.
     # Il file davvero in scrittura e' l'unico fd su file regolare di wget/curl.
-    "f=''; "
+    "f=''; r=0; "
     "for k in $(pgrep -P \"${s%%.*}\" 2>/dev/null); do "
+    # La shell della sessione ha figli solo finche' il comando gira: e' il segnale
+    # di "vivo" indipendente dal prompt, che su alcuni server (banner MOTD, PS1
+    # personalizzato) non e' riconoscibile o non e' nemmeno l'ultima riga visibile.
+    "if [ -n \"$(pgrep -P \"$k\" 2>/dev/null)\" ]; then r=1; fi; "
     "for g in \"$k\" $(pgrep -P \"$k\" 2>/dev/null); do "
     "for fd in /proc/$g/fd/*; do t=$(readlink \"$fd\" 2>/dev/null); "
     "case \"$t\" in /dev/*|/proc/*|socket:*|pipe:*|anon_inode:*|*' (deleted)'|'') ;; "
@@ -123,6 +127,7 @@ _LIST_CMD = (
     "if [ -n \"$f\" ]; then printf '%s' \"$f\" > \"$mk\"; "
     "elif [ -s \"$mk\" ]; then f=$(cat \"$mk\"); fi; "
     "echo \"___FILE___ $f\"; "
+    "echo \"___RUNNING___ $r\"; "
     # Insieme all'esistenza si porta la dimensione reale del file (byte): vale sia
     # a download concluso sia mentre e' in corso (file parziale che cresce).
     "if [ -n \"$f\" ] && [ -e \"$f\" ]; then echo \"___EXISTS___ 1 $(stat -c %s \"$f\" 2>/dev/null)\"; "
@@ -132,6 +137,7 @@ _LIST_CMD = (
 )
 
 _FILE_MARK = "___FILE___"
+_RUNNING_MARK = "___RUNNING___"
 _EXISTS_MARK = "___EXISTS___"
 _DISK_MARK = "___DISK___"
 
@@ -257,6 +263,11 @@ def list_active() -> list:
                 line, _, body = body.partition("\n")
                 open_file = line[len(_FILE_MARK):].strip() or None
 
+            running = None
+            if body.startswith(_RUNNING_MARK):
+                line, _, body = body.partition("\n")
+                running = line[len(_RUNNING_MARK):].strip() == "1"
+
             exists = False
             size_bytes = None
             if body.startswith(_EXISTS_MARK):
@@ -269,7 +280,9 @@ def list_active() -> list:
             # Comando finito (si vede il prompt): la sessione si chiude SOLO quando
             # il file scaricato non c'e' piu' sul server. Finche' esiste la scheda
             # resta visibile come completata.
-            idle = is_idle(body)
+            # Il processo e' la verita'; il prompt resta come ripiego per gli screen
+            # avviati da versioni precedenti (il marker manca nel loro output).
+            idle = (not running) if running is not None else is_idle(body)
             if idle and not exists:
                 finished.append(session)
                 continue
