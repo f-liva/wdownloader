@@ -55,9 +55,28 @@ def parse_progress(text: str):
     return None
 
 
+def _command_lines(lines: list) -> list:
+    """Righe fino all'ultima riconoscibile come output del comando (compresa).
+
+    Tutto quello che segue e' della shell che resta aperta dopo il download
+    (MOTD, banner, prompt). Se nessuna riga e' riconoscibile le restituisce tutte.
+    """
+    for i in range(len(lines) - 1, -1, -1):
+        if (_PROGRESS_RE.search(lines[i]) or _DONE_RE.search(lines[i])
+                or _ERROR_RE.search(lines[i])):
+            return lines[:i + 1]
+    return lines
+
+
 def parse_hardcopy(text: str) -> dict:
     lines = [l.strip() for l in text.splitlines() if l.strip()]
-    raw = "\n".join(lines[-2:])
+    # Il comando gira come '<download>; exec bash': finito il download lo schermo
+    # continua con il MOTD del server (banner, "[+] root@server:", prompt), che non
+    # dice nulla sul download ma finirebbe in 'raw' e quindi nel box in pagina.
+    # Si taglia all'ultima riga prodotta davvero dal comando: avanzamento, esito o
+    # errore. Se non se ne riconosce nessuna (comando non wget, output ignoto)
+    # restano le ultime righe cosi' come sono: e' l'unica diagnostica disponibile.
+    raw = "\n".join(_command_lines(lines)[-2:])
     progress = parse_progress(text)
 
     file_matches = list(_FILE_RE.finditer(text))

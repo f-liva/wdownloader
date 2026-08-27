@@ -153,6 +153,53 @@ def test_new_episode_without_progress_yet():
     assert result["progress"] is None
 
 
+# Il MOTD che alcuni server (CyberPanel) stampano da .bashrc quando il download
+# finisce e la shell resta aperta con 'exec bash'.
+DONE_THEN_MOTD = """Saving to: 'big.iso'
+
+big.iso             100%[===================>]   5,00G  4,10MB/s    in 21m 3s
+
+2026-07-21 10:21:04 (4,10 MB/s) - 'big.iso' saved [5368709120/5368709120]
+======================================
+ [+] root@server:
+"""
+
+RUNNING_THEN_MOTD = """Saving to: 'big.iso'
+
+big.iso              45%[========>           ]   1,20G  3,40MB/s    eta 2m 10s
+======================================
+ [+] root@server:
+"""
+
+ERROR_THEN_MOTD = """--2026-07-21 10:00:01--  https://example.com/nope.iso
+2026-07-21 10:00:02 ERROR 404: Not Found.
+======================================
+ [+] root@server:
+"""
+
+
+def test_motd_banner_is_not_shown_as_download_output():
+    """Il banner del server dopo 'exec bash' non deve finire nel box in pagina."""
+    result = downloads.parse_hardcopy(DONE_THEN_MOTD)
+    assert result["state"] == "done"
+    assert "root@server" not in result["raw"]
+    assert "[+]" not in result["raw"]
+    assert "saved" in result["raw"]
+
+
+def test_motd_banner_does_not_hide_the_progress_line():
+    result = downloads.parse_hardcopy(RUNNING_THEN_MOTD)
+    assert "root@server" not in result["raw"]
+    assert "3,40MB/s" in result["raw"]
+
+
+def test_motd_banner_does_not_hide_the_error():
+    result = downloads.parse_hardcopy(ERROR_THEN_MOTD)
+    assert result["state"] == "error"
+    assert "root@server" not in result["raw"]
+    assert "404" in result["raw"]
+
+
 if __name__ == "__main__":
     test_running_download()
     test_completed_download()
@@ -165,4 +212,7 @@ if __name__ == "__main__":
     test_reused_session_reports_latest_episode()
     test_truncated_saving_to_line()
     test_new_episode_without_progress_yet()
+    test_motd_banner_is_not_shown_as_download_output()
+    test_motd_banner_does_not_hide_the_progress_line()
+    test_motd_banner_does_not_hide_the_error()
     print("test_parse OK")
