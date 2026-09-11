@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "layout-transition",
+        "value": "*",
+        "files": [
+          "app/static/index.html"
+        ],
+        "createdAt": "2026-09-11T09:13:39.739Z",
+        "reason": "Claude triage: transition width su barre di progresso 7-9px, ammortizza il polling ogni 3s (commento nel sorgente); pattern preesistente, non layout thrash percepibile"
+      },
+      {
+        "rule": "marquee",
+        "value": "*",
+        "files": [
+          "app/static/index.html"
+        ],
+        "createdAt": "2026-09-11T09:13:39.780Z",
+        "reason": "Claude triage: strisce animate e barra indeterminata su download ATTIVI = motion letterale di trasferimento in corso, non marquee di contenuto; preesistente"
+      }
+    ]
+  }
+}

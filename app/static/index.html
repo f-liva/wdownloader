@@ -565,6 +565,7 @@ const MESSAGES = {
     "cfg.langTitle": "Language", "lang.auto": "Automatic (browser)",
     "cfg.serversTitle": "Servers", "th.name": "Name", "th.host": "Host", "th.user": "User",
     "th.port": "Port", "th.dir": "Download folder", "btn.addServer": "+ Server", "btn.save": "Save",
+    "srv.delTitle": "Remove this server from the list (takes effect on Save)",
     "files.title": "Files on the server", "btn.refresh": "Refresh", "th.size": "Size", "th.date": "Date",
     "maxpar.title": "0 = unlimited",
     "countdown.checking": "Command sent to {server}, checking it started ({n}s)…",
@@ -633,6 +634,7 @@ const MESSAGES = {
     "cfg.langTitle": "Lingua", "lang.auto": "Automatica (browser)",
     "cfg.serversTitle": "Server", "th.name": "Nome", "th.host": "Host", "th.user": "User",
     "th.port": "Porta", "th.dir": "Cartella download", "btn.addServer": "+ Server", "btn.save": "Salva",
+    "srv.delTitle": "Rimuovi questo server dall'elenco (effettivo col Salva)",
     "files.title": "File sul server", "btn.refresh": "Aggiorna", "th.size": "Dimensione", "th.date": "Data",
     "maxpar.title": "0 = illimitato",
     "countdown.checking": "Comando inviato a {server}, verifico che sia partito ({n}s)…",
@@ -1568,11 +1570,20 @@ function serverRows() {
     <td><input data-i="${i}" data-k="user" value="${esc(s.user || "root")}"></td>
     <td><input data-i="${i}" data-k="port" value="${esc(s.port || 22)}"></td>
     <td><input data-i="${i}" data-k="download_dir" value="${esc(s.download_dir || "/root")}"></td>
-    <td class="row"><button class="act" data-test="${i}">Test</button> <span id="t${i}"></span></td>
+    <td class="row"><button class="act" data-test="${i}">Test</button>
+      <button class="act" data-del="${i}" title="${esc(t("srv.delTitle"))}">✕</button>
+      <span id="t${i}"></span></td>
   </tr>`).join("");
 
   $("srvRows").querySelectorAll("input").forEach(inp => inp.oninput = () => {
     servers[inp.dataset.i][inp.dataset.k] = inp.value;
+  });
+
+  // La rimozione tocca solo l'array in pagina: diventa definitiva col Salva,
+  // come ogni altra modifica della tabella.
+  $("srvRows").querySelectorAll("[data-del]").forEach(btn => btn.onclick = () => {
+    servers.splice(btn.dataset.del, 1);
+    serverRows();
   });
 
   $("srvRows").querySelectorAll("[data-test]").forEach(btn => btn.onclick = async () => {
