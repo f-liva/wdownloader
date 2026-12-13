@@ -11,7 +11,12 @@ application:
 
 services:
   wdownloader:
-    image: docker.io/fliva/wdownloader:0.10.4
+    # Immagine su ghcr come package PRIVATO (regola 13/12/2026: pubbliche su
+    # Docker Hub, private su GitHub Packages). Il repo su Docker Hub e' stato
+    # cancellato. Il NAS e' autenticato con `lzc-docker login ghcr.io`.
+    # Per TAG e non per digest: ghcr serve OCI e il round-trip in registry
+    # riscrive config digest e diffID a immagine invariata.
+    image: ghcr.io/f-liva/wdownloader:0.10.4
     binds:
       - /lzcapp/var/data:/data
     environment:
